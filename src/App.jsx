@@ -73,7 +73,7 @@ function App() {
   }, [year]);
   useEffect(() => {
     if (!activeDay) return undefined;
-    const onKeyDown = (event) => event.key === "Escape" && setActiveDay(null);
+    const onKeyDown = (event) => event.key === "Escape" && (window.history.state?.sheet ? window.history.back() : setActiveDay(null));
     window.addEventListener("keydown", onKeyDown);
     document.body.classList.add("sheet-open");
     return () => { window.removeEventListener("keydown", onKeyDown); document.body.classList.remove("sheet-open"); };
@@ -87,11 +87,22 @@ function App() {
       storeDays("opened", next);
       return next;
     });
+    window.history.pushState({ sheet: day, phase: "gift", depth: 1 }, "");
     setActiveDay(day);
   }
-  function toggleMoveDone(day) {
+  // The open sheet, and each step inside it, is a browser history entry, so the phone's back gesture,
+  // the browser's back button and Escape all step back through it. `depth` counts the sheet's entries:
+  // closing goes back past all of them, and PixelRunWorkout hears the popstate and dismisses the sheet.
+  function closeSheet() {
+    if (!activeDay) return;
+    const depth = window.history.state?.sheet ? window.history.state.depth : 0;
+    if (depth) window.history.go(-depth);
+    else setActiveDay(null);
+  }
+  function markMoveDone(day) {
     setCompletedMoves((previous) => {
-      const next = previous.includes(day) ? previous.filter((item) => item !== day) : [...previous, day];
+      if (previous.includes(day)) return previous;
+      const next = [...previous, day];
       storeDays("completed", next);
       return next;
     });
@@ -100,12 +111,12 @@ function App() {
     if (!window.confirm(`Reset opened days and completed moves for December ${year}?`)) return;
     localStorage.removeItem(`fitness-advent-opened-${year}`);
     localStorage.removeItem(`fitness-advent-completed-${year}`);
-    setOpenedDays([]); setCompletedMoves([]); setActiveDay(null);
+    setOpenedDays([]); setCompletedMoves([]); closeSheet();
   }
   function changePreviewDate(value) {
     if (!value) return;
     setPreviewDate(new Date(`${value}T12:00:00`));
-    setActiveDay(null);
+    closeSheet();
   }
 
   return <div className="app-shell">
@@ -121,7 +132,7 @@ function App() {
     <main className="app-frame" aria-label="Fitness Advent Calendar">
       <PixelRun exercises={exercises} availableDays={availableDays} openedDays={openedDays} completed={completedMoves} currentDay={currentDay} openDay={openDay}/>
     </main>
-    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} completed={completedMoves} toggleMoveDone={toggleMoveDone} close={() => setActiveDay(null)}/>}
+    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} completed={completedMoves} markMoveDone={markMoveDone} close={closeSheet} dismiss={() => setActiveDay(null)}/>}
   </div>;
 }
 

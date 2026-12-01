@@ -1,0 +1,363 @@
+import { useEffect, useRef, useState } from "react";
+import { hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
+
+// Doing the day's workout: first pick the order of the moves, then exercise mode shows one move at
+// a time. Each move's time is tracked (there is no target to beat), with a short rest between moves.
+
+const REST_MS = 20000;
+const pad = (value) => String(value).padStart(2, "0");
+const clock = (seconds) => `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+const elapsed = (ms) => clock(Math.floor(ms / 1000));
+
+// --- choosing the order ------------------------------------------------------------------------
+
+function shuffled(days) {
+  if (days.length < 2) return days;
+  for (;;) {
+    const next = days.slice();
+    for (let i = next.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [next[i], next[j]] = [next[j], next[i]];
+    }
+    if (next.some((d, i) => d !== days[i])) return next;
+  }
+}
+
+// Drag a row by its grip to a new place. Pointer events, so it works with a finger as well as a mouse.
+// The row follows the pointer, the rows it passes slide aside to make room, and the list scrolls
+// when the pointer nears its top or bottom edge. Positions come from offsetTop, which ignores transforms.
+function useDragOrder(days, onDrop, scrollRef, listRef) {
+  const rows = useRef({});
+  const drag = useRef(null);
+  const [dragging, setDragging] = useState(null); // the day being dragged
+
+  function frame() {
+    const d = drag.current;
+    if (!d) return;
+    const scroller = scrollRef.current;
+    const box = scroller.getBoundingClientRect();
+    if (d.y < box.top + 48) scroller.scrollTop -= 8;
+    else if (d.y > box.bottom - 48) scroller.scrollTop += 8;
+
+    const row = rows.current[d.day];
+    const top = d.y - d.grabY - listRef.current.getBoundingClientRect().top; // the row's top, in list coordinates
+    row.style.transform = `translateY(${top - row.offsetTop}px)`;
+    const center = top + row.offsetHeight / 2;
+    d.target = days.filter((day) => day !== d.day && rows.current[day].offsetTop + rows.current[day].offsetHeight / 2 < center).length;
+    days.forEach((day, i) => {
+      if (day === d.day) return;
+      const shift = d.from < d.target && i > d.from && i <= d.target ? -row.offsetHeight
+        : d.target < d.from && i >= d.target && i < d.from ? row.offsetHeight : 0;
+      rows.current[day].style.transform = shift ? `translateY(${shift}px)` : "";
+    });
+    d.raf = requestAnimationFrame(frame);
+  }
+
+  function start(event, day) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const row = rows.current[day];
+    const from = days.indexOf(day);
+    drag.current = { day, from, target: from, y: event.clientY, grabY: event.clientY - row.getBoundingClientRect().top };
+    setDragging(day);
+    const onMove = (e) => { drag.current.y = e.clientY; };
+    const onUp = () => {
+      const d = drag.current;
+      cancelAnimationFrame(d.raf);
+      days.forEach((x) => { rows.current[x].style.transform = ""; });
+      drag.current = null;
+      setDragging(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      if (d.target === d.from) return;
+      const next = days.filter((x) => x !== d.day);
+      next.splice(d.target, 0, d.day);
+      onDrop(next, d.day);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    drag.current.raf = requestAnimationFrame(frame);
+  }
+
+  return { rows, dragging, start };
+}
+
+export function WorkoutOrder({ moves, day, setOrder, start }) {
+  const [moved, setMoved] = useState(null);
+  const grips = useRef({});
+  const scrollRef = useRef(null);
+  const listRef = useRef(null);
+  const days = moves.map((move) => move.day);
+  const inCalendarOrder = days.every((d, i) => d === i + 1);
+  const { rows, dragging, start: startDrag } = useDragOrder(days, (next, movedDay) => { setOrder(next); setMoved({ day: movedDay }); }, scrollRef, listRef);
+
+  // Keyboard reordering: arrow keys on a focused grip move its row, and focus stays with it.
+  useEffect(() => { if (moved?.byKey) grips.current[moved.day]?.focus(); }, [moved]);
+  function onGripKey(event, moveDay) {
+    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const from = days.indexOf(moveDay), to = from + step;
+    if (to < 0 || to >= days.length) return;
+    const next = days.slice();
+    [next[from], next[to]] = [next[to], next[from]];
+    setOrder(next);
+    setMoved({ day: moveDay, byKey: true });
+  }
+
+  function go() {
+    audioContext(); // Browsers only allow sound after a tap: open the audio here, while we have one.
+    start();
+  }
+
+  return <>
+    <div className="pixel-run-body" ref={scrollRef}>
+      <section className="order-intro">
+        <h2 id="pixel-run-title">Your order</h2>
+        <p>You'll do the moves top to bottom, one at a time. Drag them by the grip to reorder, or shuffle them.</p>
+        <div className="order-tools">
+          <button type="button" className="pixel-button" onClick={() => { setOrder(shuffled(days)); setMoved(null); }} disabled={days.length < 2}>SHUFFLE</button>
+          <button type="button" className="pixel-button" onClick={() => { setOrder(days.slice().sort((a, b) => a - b)); setMoved(null); }} disabled={inCalendarOrder}>CALENDAR ORDER</button>
+        </div>
+      </section>
+      <ol className={`order-list ${dragging ? "is-sorting" : ""}`} ref={listRef} aria-label="Workout order">
+        {moves.map((move, i) => <li key={move.day} ref={(el) => { rows.current[move.day] = el; }}
+          className={`order-row ${moved?.day === move.day ? "just-moved" : ""} ${move.day === day ? "is-new" : ""} ${dragging === move.day ? "is-dragging" : ""}`}>
+          <span className="order-grip" tabIndex={0} role="button" ref={(el) => { grips.current[move.day] = el; }}
+            aria-label={`${move.name}, place ${i + 1} of ${moves.length}. Drag, or use the up and down arrow keys, to move it`}
+            onPointerDown={(event) => startDrag(event, move.day)} onKeyDown={(event) => onGripKey(event, move.day)}/>
+          <b className="order-pos">{pad(i + 1)}</b>
+          <div className="order-info">
+            <h3>{move.name}</h3>
+            <span>{move.focus.toUpperCase()}{move.day === day && <i>NEW</i>}</span>
+          </div>
+          <div className={`move-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
+        </li>)}
+      </ol>
+    </div>
+    <button type="button" className="pixel-run-footer order-start" onClick={go}>
+      <b>START ▶</b>
+      <small>{moves.length} {moves.length === 1 ? "MOVE" : "MOVES"} · {REST_MS / 1000}S REST BETWEEN</small>
+    </button>
+  </>;
+}
+
+// --- exercise mode -----------------------------------------------------------------------------
+
+// One AudioContext for the beeps, opened on a tap (see go above) and reused.
+let audio = null;
+function audioContext() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  try {
+    audio ??= new AudioCtx();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+  } catch { return null; }
+  return audio;
+}
+
+// Square-wave chiptune beeps: a short tick for the last seconds of a rest, a rising pair when the next move starts.
+function beep(kind) {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const notes = kind === "go" ? [[660, 0], [990, 0.14]] : [[440, 0]];
+  for (const [freq, at] of notes) {
+    const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + at;
+    osc.type = "square";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.07, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.13);
+  }
+}
+
+const SOUND_KEY = "fitness-advent-sound";
+function readSound() {
+  try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch { return true; }
+}
+
+// Keep the screen on while working out (the phone is usually on the floor, out of reach).
+function useWakeLock(active) {
+  useEffect(() => {
+    if (!active || !navigator.wakeLock) return undefined;
+    let lock = null, ended = false;
+    const request = () => navigator.wakeLock.request("screen")
+      .then((l) => { if (ended) l.release(); else lock = l; })
+      .catch(() => {});
+    const onVisible = () => document.visibilityState === "visible" && request();
+    request();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { ended = true; document.removeEventListener("visibilitychange", onVisible); lock?.release().catch(() => {}); };
+  }, [active]);
+}
+
+export function WorkoutPlayer({ moves, day, completed, markMoveDone, confirmLeave, close }) {
+  const [index, setIndex] = useState(0);
+  const [resting, setResting] = useState(false);
+  // ms on the current move, ms in all, ms of rest left, and how long this rest was (for its bar).
+  const [time, setTime] = useState({ move: 0, total: 0, rest: 0, restLength: REST_MS });
+  const [moveTimes, setMoveTimes] = useState({}); // day -> ms spent on it
+  const [paused, setPaused] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [sound, setSound] = useState(readSound);
+  useWakeLock(!finished);
+
+  const move = moves[index];
+  const next = moves[index + 1];
+  const restSeconds = Math.max(0, Math.ceil(time.rest / 1000));
+  const doneCount = moves.filter((m) => completed.includes(m.day)).length;
+
+  // The clocks run on real elapsed time, so a throttled background tab or a locked phone keeps counting.
+  useEffect(() => {
+    if (paused || finished) return undefined;
+    let last = performance.now();
+    const id = setInterval(() => {
+      const now = performance.now(), dt = now - last;
+      last = now;
+      setTime((t) => (resting ? { ...t, total: t.total + dt, rest: t.rest - dt } : { ...t, total: t.total + dt, move: t.move + dt }));
+    }, 200);
+    return () => clearInterval(id);
+  }, [paused, finished, resting]);
+
+  // Leave the current move, keeping its time, and go to another one (picking up its earlier time, if any).
+  function goTo(target, { rest = false } = {}) {
+    const kept = { ...moveTimes, [move.day]: time.move };
+    setMoveTimes(kept);
+    if (target >= moves.length) { setFinished(true); return; }
+    const to = Math.max(0, target);
+    setIndex(to);
+    setResting(rest);
+    setTime((t) => ({ ...t, move: kept[moves[to].day] || 0, rest: REST_MS, restLength: REST_MS }));
+  }
+  function completeMove() {
+    markMoveDone(move.day);
+    goTo(index + 1, { rest: true });
+  }
+  function endRest() {
+    setResting(false);
+    setTime((t) => ({ ...t, rest: 0 }));
+  }
+
+  // Rest is over: the next move starts by itself.
+  useEffect(() => {
+    if (!resting || finished || time.rest > 0) return;
+    if (sound) beep("go");
+    endRest();
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (sound && resting && !paused && restSeconds > 0 && restSeconds <= 3) beep("tick");
+  }, [restSeconds]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Leaving mid-workout (back gesture, Escape, or the close button) asks first.
+  const leaveOk = () => finished || time.total < 5000 || window.confirm("End this workout? Moves you finished stay ticked off.");
+  useEffect(() => {
+    confirmLeave.current = leaveOk;
+    return () => { confirmLeave.current = null; };
+  });
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === " " && !finished && !event.target.closest("button, input")) {
+        event.preventDefault();
+        setPaused((p) => !p);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  });
+
+  function toggleSound() {
+    const on = !sound;
+    setSound(on);
+    try { localStorage.setItem(SOUND_KEY, on ? "on" : "off"); } catch { /* private mode: just this session */ }
+    if (on) audioContext();
+  }
+
+  if (finished) {
+    return <>
+      <div className="pixel-run-body player-body">
+        <section className="player-finish">
+          <span className="hero-kicker">✦ DAY {pad(day)} COMPLETE ✦</span>
+          <h2 id="pixel-run-title">Workout done!</h2>
+          <dl className="player-totals">
+            <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
+            <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
+          </dl>
+        </section>
+        <ol className="order-list finish-list">
+          {moves.map((m, i) => {
+            const isDone = completed.includes(m.day);
+            return <li key={m.day} className={`order-row ${isDone ? "is-done" : "is-skipped"}`}>
+              <b className="order-pos">{pad(i + 1)}</b>
+              <div className="order-info"><h3>{m.name}</h3><span>{isDone ? "DONE" : "SKIPPED"}{moveTimes[m.day] >= 1000 && ` · ${elapsed(moveTimes[m.day])}`}</span></div>
+              <b className="finish-mark" aria-hidden="true">{isDone ? "✓" : "–"}</b>
+            </li>;
+          })}
+        </ol>
+      </div>
+      <footer className="pixel-run-footer">
+        <button type="button" onClick={close}>BACK TO THE SLOPE</button>
+      </footer>
+    </>;
+  }
+
+  // The big button in the timer panel moves the workout on; pause sits in the footer.
+  const pauseButton = <button type="button" className="player-pause" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>{paused ? "▶ RESUME" : "❚❚ PAUSE"}</button>;
+
+  return <>
+    <div className={`pixel-run-body player-body ${paused ? "is-paused" : ""} ${resting ? "is-resting" : ""}`}>
+      <ol className="player-steps" aria-label={`Move ${index + 1} of ${moves.length}`}>
+        {moves.map((m, i) => <li key={m.day} className={`${completed.includes(m.day) ? "done" : ""} ${i === index ? "current" : ""}`} title={m.name}/>)}
+      </ol>
+      <div className="player-layout">
+        <section className="player-card">
+          <div className="player-top">
+            <span className="move-number">{resting ? "UP NEXT · " : ""}MOVE {index + 1} / {moves.length}{move.day === day && <i>NEW</i>}</span>
+            <button type="button" className="player-sound" aria-pressed={sound} onClick={toggleSound}>{sound ? "♪ SOUND ON" : "♪ SOUND OFF"}</button>
+          </div>
+          <div className={`player-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
+          <h2 id="pixel-run-title">{move.name}</h2>
+          <p className="player-meta">{move.focus.toUpperCase()}</p>
+        </section>
+        {resting
+          ? <section className="player-timer" aria-label="Rest">
+            <span className="player-label">{paused ? "PAUSED" : "REST"}</span>
+            <div className="player-clock" role="timer" aria-label={`${restSeconds} seconds of rest left`}>{clock(restSeconds)}</div>
+            <em className="player-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, (time.rest / time.restLength) * 100)}%` }}/></em>
+            <div className="player-rest-actions">
+              <button type="button" className="pixel-button" onClick={() => setTime((t) => ({ ...t, rest: t.rest + REST_MS, restLength: t.restLength + REST_MS }))}>+{REST_MS / 1000} SEC</button>
+              <button type="button" className="pixel-cta player-go" onClick={endRest}>SKIP REST ▶</button>
+            </div>
+            <dl className="player-totals">
+              <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
+              <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
+            </dl>
+          </section>
+          : <section className="player-timer" aria-label="Timers">
+            <span className="player-label">{paused ? "PAUSED" : "THIS MOVE"}</span>
+            <div className="player-clock" role="timer" aria-label={`${Math.floor(time.move / 1000)} seconds on ${move.name}`}>{elapsed(time.move)}</div>
+            <button type="button" className="pixel-cta player-go" onClick={completeMove}>✓ DONE</button>
+            <dl className="player-totals">
+              <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
+              <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
+            </dl>
+            <p className="player-next">{next ? <>UP NEXT · <b>{next.name}</b></> : "LAST MOVE · FINISH STRONG"}</p>
+          </section>}
+      </div>
+    </div>
+    {resting
+      ? <footer className="pixel-run-footer player-footer">
+        <button type="button" className="is-quiet" onClick={() => goTo(index - 1)}>◀ PREV</button>
+        {pauseButton}
+      </footer>
+      : <footer className="pixel-run-footer player-footer">
+        <button type="button" className="is-quiet" onClick={() => goTo(index - 1)} disabled={index === 0}>◀ PREV</button>
+        <button type="button" className="is-quiet" onClick={() => goTo(index + 1)}>SKIP ▶▶</button>
+        {pauseButton}
+      </footer>}
+  </>;
+}

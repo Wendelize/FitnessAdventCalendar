@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
-import { gridRects, hasMoveArt, MoveFrames, PixelMoveArt } from "./MoveIllustration.jsx";
+import { gridRects, MoveFrames } from "./MoveIllustration.jsx";
+import { WorkoutOrder, WorkoutPlayer } from "./WorkoutSession.jsx";
 
 // Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. One skier descends it,
 // one gift per day waits on the trail, and a gift opens a near-full-window workout popup.
@@ -285,71 +286,79 @@ export function PixelRun({ exercises, availableDays, openedDays, completed, curr
   </div>;
 }
 
-// The "?" next to a move's name opens its description in a small bubble. Clicking anywhere else
-// or pressing Escape closes the bubble (Escape is caught here so it doesn't close the whole sheet).
-function useMoveHelp() {
-  const [openHelp, setOpenHelp] = useState(null);
+// The day's sheet has three steps: the day's new move ("gift"), choosing the order ("order"), and
+// exercise mode, one move at a time ("run"). The chosen order lives here, so it survives going back.
+// Each step is a browser history entry (App pushes the first), so the phone's back gesture steps back.
+const PHASE_TITLES = { gift: "GIFT UNWRAPPED", order: "WORKOUT ORDER", run: "EXERCISE MODE" };
+
+export function PixelRunWorkout({ exercises, day, completed, markMoveDone, close, dismiss }) {
+  const routine = exercises.slice(0, day);
+  const [phase, setPhase] = useState("gift");
+  const [order, setOrder] = useState(() => routine.map((move) => move.day));
+  // Exercise mode asks before leaving; the player sets this while a workout is under way.
+  const confirmLeave = useRef(null);
+  const closing = useRef(false); // already confirmed, so the popstate that follows mustn't ask again
+  const phaseNow = useRef(phase);
+  phaseNow.current = phase;
+  const orderedMoves = order.map((d) => exercises[d - 1]);
+
+  function goForward(next) {
+    window.history.pushState({ sheet: day, phase: next, depth: (window.history.state?.depth || 0) + 1 }, "");
+    setPhase(next);
+  }
+  function requestClose() {
+    if (confirmLeave.current && !confirmLeave.current()) return;
+    closing.current = true;
+    close();
+  }
+
   useEffect(() => {
-    if (openHelp === null) return undefined;
-    const onPointerDown = (event) => !event.target.closest(".move-help, .move-help-bubble") && setOpenHelp(null);
-    const onKeyDown = (event) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      setOpenHelp(null);
+    const onPopState = (event) => {
+      const state = event.state?.sheet === day ? event.state : null;
+      if (phaseNow.current === "run" && state?.phase !== "run" && !closing.current && confirmLeave.current && !confirmLeave.current()) {
+        // Stay in the workout: put back the entry the back gesture just left.
+        window.history.pushState({ sheet: day, phase: "run", depth: (state?.depth || 0) + 1 }, "");
+        return;
+      }
+      if (!state) { dismiss(); return; }
+      setPhase(state.phase);
     };
-    document.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => { document.removeEventListener("pointerdown", onPointerDown); window.removeEventListener("keydown", onKeyDown, true); };
-  }, [openHelp]);
-  // The bubble's arrow points at the "?" button, wherever the move name puts it.
-  const toggleHelp = (day, button) => setOpenHelp((current) => (current?.day === day ? null : { day, arrowX: button.offsetLeft + button.offsetWidth / 2 - 6 }));
-  return [openHelp, toggleHelp];
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [day, dismiss]);
+
+  return <div className="pixel-run-backdrop" onMouseDown={(event) => event.target === event.currentTarget && phase !== "run" && close()}>
+    <section className="pixel-run-window" role="dialog" aria-modal="true" aria-labelledby="pixel-run-title">
+      <header className="pixel-run-titlebar"><span>DAY {pad(day)} · {PHASE_TITLES[phase]}</span><button type="button" className="pixel-run-close" onClick={requestClose} aria-label="Close workout">✕</button></header>
+      {phase === "gift" && <DayGift exercises={exercises} day={day} completed={completed} start={() => goForward("order")}/>}
+      {phase === "order" && <WorkoutOrder moves={orderedMoves} day={day} setOrder={setOrder} start={() => goForward("run")}/>}
+      {phase === "run" && <WorkoutPlayer moves={orderedMoves} day={day} completed={completed} markMoveDone={markMoveDone}
+        confirmLeave={confirmLeave} close={close}/>}
+    </section>
+  </div>;
 }
 
-export function PixelRunWorkout({ exercises, day, completed, toggleMoveDone, close }) {
-  const [openHelp, toggleHelp] = useMoveHelp();
+// The unwrapped gift: the day's new move, and the button that starts the whole workout.
+function DayGift({ exercises, day, completed, start }) {
   const routine = exercises.slice(0, day);
   const fresh = exercises[day - 1];
-  const minutes = routine.reduce((sum, move) => sum + move.minutes, 0);
   const doneCount = routine.filter((move) => completed.includes(move.day)).length;
-  return <div className="pixel-run-backdrop" onMouseDown={(event) => event.target === event.currentTarget && close()}>
-    <section className="pixel-run-window" role="dialog" aria-modal="true" aria-labelledby="pixel-run-title">
-      <header className="pixel-run-titlebar"><span>DAY {pad(day)} · GIFT UNWRAPPED</span><button type="button" className="pixel-run-close" onClick={close} aria-label="Close workout">✕</button></header>
+  return <>
       <div className="pixel-run-body">
         <section className="pixel-run-hero">
           <div className="hero-gift"><PixelGift palette={GIFT_PALETTES[(day - 1) % GIFT_PALETTES.length]} state="opened"/></div>
           <div>
             <span className="hero-kicker">{day === 1 ? "YOUR FIRST MOVE" : "NEW MOVE UNLOCKED"}</span>
             <h2 id="pixel-run-title">{fresh.name}</h2>
-            <p className="hero-meta">{fresh.focus.toUpperCase()} · {fresh.minutes} MIN</p>
+            <p className="hero-meta">{fresh.focus.toUpperCase()}</p>
             <p className="hero-cue">{fresh.cue}</p>
           </div>
           <MoveFrames art={fresh.art} name={fresh.name}/>
         </section>
-        <section className="pixel-run-list" aria-label={`Day ${day} workout`}>
-          <div className="list-heading"><span>DAY {pad(day)} WORKOUT</span><b>{routine.length} {routine.length === 1 ? "MOVE" : "MOVES"} · {minutes} MIN</b></div>
-          {routine.map((move) => {
-            const done = completed.includes(move.day);
-            return <article className={`pixel-run-move ${done ? "is-done" : ""} ${move.day === day ? "is-new" : ""}`} key={move.day}>
-              <div className={`move-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
-              <div className="move-info">
-                <span className="move-number">MOVE {pad(move.day)} · {move.minutes} MIN{move.day === day && <i>NEW</i>}</span>
-                <h3>{move.name}<button type="button" className="move-help" aria-expanded={openHelp?.day === move.day} aria-controls={`move-help-${move.day}`}
-                  onClick={(event) => toggleHelp(move.day, event.currentTarget)} aria-label={`How to do ${move.name}`}>?</button></h3>
-                {openHelp?.day === move.day && <div className="move-help-bubble" id={`move-help-${move.day}`} role="note" style={{ "--arrow-x": `${openHelp.arrowX}px` }}>
-                  <p>{move.cue}</p>
-                  <MoveFrames art={move.art} name={move.name}/>
-                </div>}
-              </div>
-              <button type="button" className="move-check" aria-pressed={done} onClick={() => toggleMoveDone(move.day)} aria-label={`${done ? "Unmark" : "Mark"} ${move.name} ${done ? "not done" : "done"}`}>{done ? "✓" : ""}</button>
-            </article>;
-          })}
-        </section>
+        <button type="button" className="pixel-cta start-workout" onClick={start}>▶ WORKOUT<small>{routine.length} {routine.length === 1 ? "MOVE" : "MOVES"} · ONE AT A TIME</small></button>
       </div>
       <footer className="pixel-run-footer">
         <div className="footer-progress"><span>{doneCount}/{routine.length} DONE</span><em><i style={{ width: `${Math.round((doneCount / routine.length) * 100)}%` }}/></em></div>
-        <button type="button" onClick={close}>BACK TO THE SLOPE</button>
       </footer>
-    </section>
-  </div>;
+  </>;
 }

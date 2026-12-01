@@ -107,29 +107,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .move-frames li{min-width:0;display:grid;gap:4px;padding:5px 5px 4px;background:#d9e6ea;border:2px solid #15244a;box-shadow:2px 2px 0 #0b1226}
 .move-frames svg{display:block;width:100%;height:auto}
 .move-frames span{color:#15244a;font:700 7px/1 "Silkscreen",monospace;letter-spacing:.5px;text-align:center}
-.pixel-run-list{margin-top:18px}
-.list-heading{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 2px 8px;border-bottom:3px solid #15244a;font:400 8px/1.4 "Press Start 2P",monospace;color:#15244a}
-.list-heading b{font:700 10px "Silkscreen",monospace;color:#5b6d8f}
-.pixel-run-move{display:grid;grid-template-columns:auto 1fr 44px;gap:14px;align-items:center;padding:10px 6px;border-bottom:2px dashed #b9c6d6}
-.pixel-run-move.is-new{background:#fff8dc}
 .move-art{width:56px;height:56px;display:grid;place-items:center;background:#d9e6ea;border:2px solid #15244a}
 .move-art svg{width:44px;height:44px}
 .move-art.has-frames{width:88px}
 .move-art.has-frames svg{width:84px;height:auto}
 .move-loop{display:block;width:84px;overflow:hidden}
 .move-art .move-loop svg{display:block;max-width:none;height:auto;animation:px-frames var(--fdur) steps(var(--frames)) infinite}
-.move-info{min-width:0;position:relative}
 .move-number{color:#b03238;font:700 8px "Silkscreen",monospace;letter-spacing:.5px}
 .move-number i{margin-left:6px;padding:1px 4px 0;background:#ffd54a;color:#1a2440;font-style:normal}
-.pixel-run-move h3{margin:4px 0 2px;font:400 11px/1.4 "Press Start 2P",monospace;color:#15244a}
-.move-help{width:20px;height:20px;margin-left:8px;padding:1px 0 0 1px;vertical-align:middle;border:2px solid #15244a;background:#ffd54a;color:#15244a;box-shadow:2px 2px 0 #15244a;font:400 9px/1 "Press Start 2P",monospace;cursor:pointer}
-.move-help[aria-expanded="true"]{background:#15244a;color:#ffd54a;box-shadow:none;transform:translate(2px,2px)}
-.move-help-bubble{position:absolute;z-index:2;top:calc(100% + 8px);left:0;right:-58px;margin:0;padding:10px 12px;background:#15244a;color:#e9f0ff;border:2px solid #0b1226;box-shadow:4px 4px 0 rgba(11,18,38,.35);font:400 18px/1.15 "VT323",monospace;animation:pixel-run-pop .12s steps(3,end)}
-.move-help-bubble p{margin:0}
-.move-help-bubble .move-frames{margin-top:10px}
-.move-help-bubble::before{content:"";position:absolute;top:-8px;left:var(--arrow-x,24px);width:12px;height:8px;background:#15244a;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.move-check{width:40px;height:40px;border:3px solid #15244a;background:#fff;color:#fff;font:400 16px "Press Start 2P",monospace;box-shadow:3px 3px 0 #15244a;cursor:pointer}
-.is-done .move-check{background:#47a568}
 .is-done h3{text-decoration:line-through;color:#6d7f9c}
 .pixel-run-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px;background:#15244a;border-top:4px solid #0b1226}
 .footer-progress{flex:1;display:grid;gap:5px;color:#fff6d6;font:700 8px "Silkscreen",monospace}
@@ -137,6 +122,93 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .footer-progress em i{display:block;height:100%;background:#ffd54a;transition:width .2s steps(4,end)}
 .pixel-run-footer button{padding:10px 12px;border:2px solid #f6ebc9;background:#f1c64f;color:#1a2440;box-shadow:3px 3px 0 #0b1226;font:400 8px "Press Start 2P",monospace;cursor:pointer}
 @keyframes pixel-run-pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.pixel-run-footer button:active,.pixel-cta:active,.pixel-button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0b1226}
+.pixel-run-footer button.is-quiet{background:#2d4679;color:#fff6d6}
+.pixel-run-footer button:disabled{opacity:.4;cursor:default;transform:none}
+.pixel-run-footer>button:only-child{margin-left:auto}
+.pixel-run-footer.order-start{width:100%;flex-direction:column;gap:6px;padding:16px 12px calc(14px + env(safe-area-inset-bottom));border:0;border-top:4px solid #0b1226;background:#f1c64f;color:#1a2440;cursor:pointer}
+.pixel-run-footer.order-start b{font:400 14px/1 "Press Start 2P",monospace}
+.pixel-run-footer.order-start small{color:#5c3a10;font:700 9px "Silkscreen",monospace;letter-spacing:.5px}
+.pixel-run-footer.order-start:hover{background:#ffd96a}
+.pixel-run-footer.order-start:active{background:#e0b23e}
+.pixel-run-footer.order-start:focus-visible{outline:3px solid #15244a;outline-offset:-7px}
 
-@media(max-width:600px){.app-frame{max-width:none;box-shadow:none}.dev-strip{gap:6px 12px;padding:6px 10px}.pixel-run-backdrop{padding:0}.pixel-run-window{width:100%;height:100dvh;max-height:100dvh;border-width:0;outline:0;box-shadow:none}.pixel-run-body{padding:12px}.pixel-run-hero{grid-template-columns:72px 1fr;gap:12px;padding:12px}.hero-gift{width:72px;height:72px}.hero-gift svg{width:60px;height:60px}.pixel-run-hero h2{font-size:14px}.pixel-run-move{grid-template-columns:auto 1fr 40px;gap:10px}.move-art{width:48px;height:48px}.move-art.has-frames{width:76px}.move-art.has-frames svg{width:72px}.pixel-run-footer{padding:10px 12px}}
+/* Buttons for doing the workout */
+.pixel-cta{display:grid;gap:6px;width:100%;margin-top:18px;padding:14px 12px;border:3px solid #15244a;background:#f1c64f;color:#1a2440;box-shadow:4px 4px 0 #0b1226;font:400 12px/1.3 "Press Start 2P",monospace;text-align:center;cursor:pointer}
+.pixel-cta small{font:700 9px "Silkscreen",monospace;letter-spacing:.5px;color:#5c3a10}
+.pixel-button{padding:8px 10px 7px;border:2px solid #15244a;background:#fff;color:#15244a;box-shadow:2px 2px 0 #15244a;font:400 8px/1.3 "Press Start 2P",monospace;cursor:pointer}
+.pixel-button:disabled{opacity:.4;cursor:default;box-shadow:none}
+
+/* Choosing the order */
+.order-intro h2{margin:0 0 8px;font:400 15px/1.35 "Press Start 2P",monospace;color:#15244a}
+.order-intro p{margin:0;font:400 20px/1.15 "VT323",monospace;color:#2d3d63}
+.order-tools{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
+.order-list{position:relative;margin:10px 0 0;padding:0;list-style:none;border-top:3px solid #15244a}
+.order-row{position:relative;display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:9px 6px;border-bottom:2px dashed #b9c6d6;background:#eef3ee}
+.order-row:has(.order-grip){grid-template-columns:22px 34px 1fr auto;gap:10px}
+.order-grip{align-self:stretch;min-height:38px;cursor:grab;touch-action:none;user-select:none;background:radial-gradient(circle,#15244a 1.5px,transparent 2px) 3px 50%/8px 8px;background-repeat:repeat;opacity:.55}
+.order-grip:hover,.order-grip:focus-visible{opacity:1}
+.order-grip:focus-visible{outline:3px solid #15244a;outline-offset:2px}
+.order-list.is-sorting,.order-list.is-sorting *{cursor:grabbing;user-select:none}
+.order-list.is-sorting .order-row{transition:transform .12s steps(3,end)}
+.order-list.is-sorting .order-row.is-dragging{z-index:3;transition:none;background:#fff8dc;outline:3px solid #15244a;box-shadow:6px 6px 0 #0b122655;border-bottom-color:transparent}
+.order-row.is-new{background:#fff8dc}
+.order-row.just-moved{animation:order-flash .5s steps(3,end)}
+@keyframes order-flash{from{background:#ffd54a}}
+.order-pos{display:grid;place-items:center;height:30px;background:#15244a;color:#ffe08a;font:400 9px "Press Start 2P",monospace}
+.order-info{min-width:0}
+.order-info h3{margin:0 0 4px;font:400 10px/1.4 "Press Start 2P",monospace;color:#15244a}
+.order-info span{color:#5b6d8f;font:700 8px "Silkscreen",monospace;letter-spacing:.5px}
+.order-info i{margin-left:6px;padding:1px 4px 0;background:#ffd54a;color:#1a2440;font-style:normal}
+
+/* Exercise mode: one move at a time */
+.player-body{display:flex;flex-direction:column;gap:14px}
+.player-steps{display:flex;gap:3px;margin:0;padding:0;list-style:none}
+.player-steps li{flex:1;height:10px;background:#d9e6ea;border:2px solid #15244a}
+.player-steps li.done{background:#47a568}
+.player-steps li.current{background:#ffd54a;animation:step-blink 1s steps(2,end) infinite}
+@keyframes step-blink{50%{background:#fff8dc}}
+.player-layout{display:grid;gap:14px}
+.player-card{padding:14px;background:#1f3566;color:#fff6d6;border:3px solid #0b1226;box-shadow:4px 4px 0 #0b1226}
+.player-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.player-card .move-number{color:#ffd54a}
+.player-sound{padding:4px 6px 3px;border:2px solid #f6ebc9;background:#15244a;color:#9fd3f0;font:700 8px "Silkscreen",monospace;letter-spacing:.5px;cursor:pointer}
+.player-sound[aria-pressed="false"]{color:#7a8bb0;text-decoration:line-through}
+.player-art{display:grid;place-items:center;height:150px;margin:12px 0;padding:10px;background:#d9e6ea;border:2px solid #f6ebc9;overflow:hidden}
+.player-art svg{height:120px;width:auto}
+.player-art.has-frames svg{width:100%;height:auto}
+.player-art .move-loop{display:block;width:100%;max-width:340px;overflow:hidden}
+.player-art .move-loop svg{display:block;max-width:none;height:auto;animation:px-frames var(--fdur) steps(var(--frames)) infinite}
+.is-paused .player-art svg{animation-play-state:paused}
+.player-card h2{margin:0 0 6px;font:400 16px/1.35 "Press Start 2P",monospace;text-shadow:2px 2px #0b1226}
+.player-meta{margin:0;color:#9fd3f0;font:700 9px "Silkscreen",monospace;letter-spacing:.5px}
+.player-timer{display:grid;gap:10px;align-content:start;padding:14px;background:#fff;border:3px solid #15244a;box-shadow:4px 4px 0 #15244a;text-align:center}
+.player-label{color:#b03238;font:700 9px "Silkscreen",monospace;letter-spacing:1px}
+.player-clock{color:#15244a;font:400 44px/1 "Press Start 2P",monospace;font-variant-numeric:tabular-nums}
+.is-paused .player-clock{animation:clock-blink 1s steps(2,end) infinite}
+@keyframes clock-blink{50%{opacity:.25}}
+.player-bar{display:block;height:14px;background:#d9e6ea;border:2px solid #15244a}
+.player-bar i{display:block;height:100%;background:#47a568}
+.player-go{margin-top:4px;background:#47a568;color:#fff;font-size:14px}
+.pixel-run-footer .player-pause[aria-pressed="true"]{background:#47a568;color:#fff}
+.player-rest-actions{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:stretch}
+.player-rest-actions .pixel-button{padding:0 14px;font-size:11px}
+.player-rest-actions .player-go{margin:0}
+.is-resting .player-clock{color:#2f7a4a}
+.is-resting .player-bar i{background:#9fd3f0}
+.is-resting .player-art{opacity:.75}
+.player-totals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.player-totals div{padding:7px 4px 6px;background:#15244a;color:#fff6d6}
+.player-totals dt{color:#9fd3f0;font:700 8px "Silkscreen",monospace;letter-spacing:.5px}
+.player-totals dd{margin:5px 0 0;font:400 13px "Press Start 2P",monospace;font-variant-numeric:tabular-nums}
+.player-next{margin:0;color:#5b6d8f;font:700 9px/1.4 "Silkscreen",monospace;letter-spacing:.5px}
+.player-next b{color:#15244a}
+.player-finish{padding:18px 14px;background:#1f3566;color:#fff6d6;border:3px solid #0b1226;box-shadow:4px 4px 0 #0b1226;text-align:center}
+.player-finish h2{margin:10px 0 14px;font:400 18px/1.35 "Press Start 2P",monospace;text-shadow:2px 2px #0b1226}
+.finish-list .is-skipped h3{color:#6d7f9c}
+.finish-mark{display:grid;place-items:center;width:34px;height:34px;border:3px solid #15244a;background:#fff;color:#6d7f9c;font:400 14px "Press Start 2P",monospace}
+.is-done .finish-mark{background:#47a568;color:#fff}
+@media(min-width:760px){.player-layout{grid-template-columns:1.25fr 1fr;align-items:start}}
+
+@media(max-width:600px){.app-frame{max-width:none;box-shadow:none}.dev-strip{gap:6px 12px;padding:6px 10px}.pixel-run-backdrop{padding:0}.pixel-run-window{width:100%;height:100dvh;max-height:100dvh;border-width:0;outline:0;box-shadow:none}.pixel-run-body{padding:12px}.pixel-run-hero{grid-template-columns:72px 1fr;gap:12px;padding:12px}.hero-gift{width:72px;height:72px}.hero-gift svg{width:60px;height:60px}.pixel-run-hero h2{font-size:14px}.move-art{width:48px;height:48px}.move-art.has-frames{width:76px}.move-art.has-frames svg{width:72px}.pixel-run-footer{padding:10px 12px}.pixel-run-footer button{padding:10px 9px}.player-clock{font-size:36px}.player-art{height:120px}.player-art svg{height:96px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
