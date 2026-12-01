@@ -5,11 +5,11 @@ import { PixelRun, PixelRunWorkout } from "./PixelRun.jsx";
 // The optional fifth entry names the move's illustration in moveArt.js.
 const exercises = [
   ["Dead bug", "Core", 2, "Lie on your back with knees and hands up, palms pressing lightly into your knees. Hold that press on one side while the other arm and leg slowly reach out long. Keep your lower back on the floor, come back, and switch sides.", "dead-bug"],
-  ["Wall sit", "Leg strength", 1, "Keep your back against the wall and your knees comfortable. Breathe steadily."],
-  ["Standing side stretch", "Mobility", 2, "Reach up and over gently. Make space between your ribs as you breathe."],
-  ["Glute bridges", "Glutes", 2, "Press through your heels and lift your hips without arching your back."],
-  ["Bird dogs", "Core", 2, "Extend opposite arm and leg. Keep your hips level and move with control."],
-  ["Calf raises", "Lower legs", 2, "Rise slowly onto your toes, pause, then lower with control."],
+  ["Sit-ups", "Core", 2, "Lie on your back with knees bent, curl your torso up toward your knees, then lower slowly.", "sit-ups"],
+  ["Side plank", "Core", 1, "Support yourself on one forearm or hand and hold your body in one long, straight line.", "side-plank"],
+  ["Crab walk", "Glutes & hips", 2, "Stay in a shallow squat and step sideways while keeping steady outward pressure on a band above your knees.", "crab-walk"],
+  ["Squats", "Leg strength", 2, "Sit your hips back and down with your chest lifted, then drive through your feet to stand.", "squats"],
+  ["Plank", "Core", 1, "Hold a straight line from head to heels on your forearms or hands while bracing your core.", "plank"],
   ["Chair squats", "Leg strength", 2, "Reach your hips back toward a chair, then stand tall through your feet."],
   ["Arm circles", "Shoulders", 1, "Start with small circles and gradually make them a little bigger."],
   ["Standing knee drives", "Core & cardio", 2, "Bring one knee up at a time, staying tall and moving at your own pace."],
