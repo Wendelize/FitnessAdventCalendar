@@ -339,6 +339,7 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
           <div className={`player-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
           <h2 id="pixel-run-title">{move.name}</h2>
           <p className="player-meta">{move.focus.toUpperCase()}</p>
+          <p className="player-cue">{move.cue}</p>
         </section>
         {resting
           ? <section className="player-timer" aria-label={starting ? "Get ready" : "Rest"}>

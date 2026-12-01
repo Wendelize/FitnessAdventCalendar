@@ -195,6 +195,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .is-paused .player-art svg{animation-play-state:paused}
 .player-card h2{margin:0 0 6px;font:400 16px/1.35 "Press Start 2P",monospace;text-shadow:2px 2px #0b1226}
 .player-meta{margin:0;color:#9fd3f0;font:700 9px "Silkscreen",monospace;letter-spacing:.5px}
+.player-cue{margin:10px 0 0;padding-top:10px;border-top:2px solid #2d4a85;color:#e9f0ff;font:400 19px/1.15 "VT323",monospace}
 .player-timer{display:grid;gap:10px;align-content:start;padding:14px;background:#fff;border:3px solid #15244a;box-shadow:4px 4px 0 #15244a;text-align:center}
 .player-label{color:#b03238;font:700 9px "Silkscreen",monospace;letter-spacing:1px}
 .player-clock{color:#15244a;font:400 44px/1 "Press Start 2P",monospace;font-variant-numeric:tabular-nums}
