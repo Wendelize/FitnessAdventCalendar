@@ -3,9 +3,11 @@ import { hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
 import { finishWorkout, isMoveDone, markMoveDone, moveLog, movesDone, setReps } from "./progress.js";
 
 // Doing the day's workout: first pick the order of the moves, then exercise mode shows one move at
-// a time. Each move's time is tracked (there is no target to beat), with a short rest between moves.
+// a time, after a short countdown to get into position. Each move's time is tracked (there is no
+// target to beat), with a short rest between moves.
 
 const REST_MS = 20000;
+const COUNTDOWN_MS = 10000;
 const pad = (value) => String(value).padStart(2, "0");
 const clock = (seconds) => `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 const elapsed = (ms) => clock(Math.floor(ms / 1000));
@@ -140,7 +142,7 @@ export function WorkoutOrder({ moves, day, setOrder, start }) {
     </div>
     <button type="button" className="pixel-run-footer order-start" onClick={go}>
       <b>START ▶</b>
-      <small>{moves.length} {moves.length === 1 ? "MOVE" : "MOVES"} · {REST_MS / 1000}S REST BETWEEN</small>
+      <small>{moves.length} {moves.length === 1 ? "MOVE" : "MOVES"} · {COUNTDOWN_MS / 1000}S TO GET READY · {REST_MS / 1000}S REST BETWEEN</small>
     </button>
   </>;
 }
@@ -198,9 +200,11 @@ function useWakeLock(active) {
 
 export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, close }) {
   const [index, setIndex] = useState(0);
-  const [resting, setResting] = useState(false);
+  // The workout opens on a countdown to the first move: a rest, but one that doesn't count as workout time.
+  const [starting, setStarting] = useState(true);
+  const [resting, setResting] = useState(true);
   // ms on the current move, ms in all, ms of rest left, and how long this rest was (for its bar).
-  const [time, setTime] = useState({ move: 0, total: 0, rest: 0, restLength: REST_MS });
+  const [time, setTime] = useState({ move: 0, total: 0, rest: COUNTDOWN_MS, restLength: COUNTDOWN_MS });
   const [moveTimes, setMoveTimes] = useState({}); // day -> ms spent on it
   const [paused, setPaused] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -220,10 +224,10 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
     const id = setInterval(() => {
       const now = performance.now(), dt = now - last;
       last = now;
-      setTime((t) => (resting ? { ...t, total: t.total + dt, rest: t.rest - dt } : { ...t, total: t.total + dt, move: t.move + dt }));
+      setTime((t) => (resting ? { ...t, total: starting ? t.total : t.total + dt, rest: t.rest - dt } : { ...t, total: t.total + dt, move: t.move + dt }));
     }, 200);
     return () => clearInterval(id);
-  }, [paused, finished, resting]);
+  }, [paused, finished, resting, starting]);
 
   // Leave the current move, keeping its time, and go to another one (picking up its earlier time, if any).
   function goTo(target, { rest = false } = {}) {
@@ -232,6 +236,7 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
     if (target >= moves.length) { finish(kept); return; }
     const to = Math.max(0, target);
     setIndex(to);
+    setStarting(false);
     setResting(rest);
     setTime((t) => ({ ...t, move: kept[moves[to].day] || 0, rest: REST_MS, restLength: REST_MS }));
   }
@@ -246,11 +251,12 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
     goTo(index + 1, { rest: true });
   }
   function endRest() {
+    setStarting(false);
     setResting(false);
     setTime((t) => ({ ...t, rest: 0 }));
   }
 
-  // Rest is over: the next move starts by itself.
+  // Rest (or the opening countdown) is over: the next move starts by itself.
   useEffect(() => {
     if (!resting || finished || time.rest > 0) return;
     if (sound) beep("go");
@@ -327,7 +333,7 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
       <div className="player-layout">
         <section className="player-card">
           <div className="player-top">
-            <span className="move-number">{resting ? "UP NEXT · " : ""}MOVE {index + 1} / {moves.length}{move.day === day && <i>NEW</i>}</span>
+            <span className="move-number">{starting ? "FIRST UP · " : resting ? "UP NEXT · " : ""}MOVE {index + 1} / {moves.length}{move.day === day && <i>NEW</i>}</span>
             <button type="button" className="player-sound" aria-pressed={sound} onClick={toggleSound}>{sound ? "♪ SOUND ON" : "♪ SOUND OFF"}</button>
           </div>
           <div className={`player-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
@@ -335,13 +341,13 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
           <p className="player-meta">{move.focus.toUpperCase()}</p>
         </section>
         {resting
-          ? <section className="player-timer" aria-label="Rest">
-            <span className="player-label">{paused ? "PAUSED" : "REST"}</span>
-            <div className="player-clock" role="timer" aria-label={`${restSeconds} seconds of rest left`}>{clock(restSeconds)}</div>
+          ? <section className="player-timer" aria-label={starting ? "Get ready" : "Rest"}>
+            <span className="player-label">{paused ? "PAUSED" : starting ? "GET READY" : "REST"}</span>
+            <div className="player-clock" role="timer" aria-label={starting ? `${restSeconds} seconds until the first move` : `${restSeconds} seconds of rest left`}>{clock(restSeconds)}</div>
             <em className="player-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, (time.rest / time.restLength) * 100)}%` }}/></em>
-            <div className="player-rest-actions">
-              <button type="button" className="pixel-button" onClick={() => setTime((t) => ({ ...t, rest: t.rest + REST_MS, restLength: t.restLength + REST_MS }))}>+{REST_MS / 1000} SEC</button>
-              <button type="button" className="pixel-cta player-go" onClick={endRest}>SKIP REST ▶</button>
+            <div className={`player-rest-actions ${starting ? "is-starting" : ""}`}>
+              {!starting && <button type="button" className="pixel-button" onClick={() => setTime((t) => ({ ...t, rest: t.rest + REST_MS, restLength: t.restLength + REST_MS }))}>+{REST_MS / 1000} SEC</button>}
+              <button type="button" className="pixel-cta player-go" onClick={endRest}>{starting ? "START NOW ▶" : "SKIP REST ▶"}</button>
             </div>
             <dl className="player-totals">
               <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
@@ -362,7 +368,7 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
     </div>
     {resting
       ? <footer className="pixel-run-footer player-footer">
-        <button type="button" className="is-quiet" onClick={() => goTo(index - 1)}>◀ PREV</button>
+        <button type="button" className="is-quiet" onClick={() => goTo(index - 1)} disabled={starting}>◀ PREV</button>
         {pauseButton}
       </footer>
       : <footer className="pixel-run-footer player-footer">

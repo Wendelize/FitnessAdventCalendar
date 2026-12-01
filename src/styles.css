@@ -207,6 +207,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .player-rest-actions{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:stretch}
 .player-rest-actions .pixel-button{padding:0 14px;font-size:11px}
 .player-rest-actions .player-go{margin:0}
+.player-rest-actions.is-starting{grid-template-columns:1fr}
 .is-resting .player-clock{color:#2f7a4a}
 .is-resting .player-bar i{background:#9fd3f0}
 .is-resting .player-art{opacity:.75}
