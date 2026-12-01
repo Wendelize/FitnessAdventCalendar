@@ -3,7 +3,7 @@ import { PixelRun, PixelRunWorkout } from "./PixelRun.jsx";
 
 // A cumulative Christmas movement calendar: one new exercise joins the workout each day of December.
 const exercises = [
-  ["March in place", "Easy cardio", 2, "Stand tall, find your rhythm, and let your arms swing naturally."],
+  ["Dead bug", "Core", 2, "Lie on your back with knees and hands up, palms pressing lightly into your knees. Hold that press on one side while the other arm and leg slowly reach out long. Keep your lower back on the floor, come back, and switch sides."],
   ["Wall sit", "Leg strength", 1, "Keep your back against the wall and your knees comfortable. Breathe steadily."],
   ["Standing side stretch", "Mobility", 2, "Reach up and over gently. Make space between your ribs as you breathe."],
   ["Glute bridges", "Glutes", 2, "Press through your heels and lift your hips without arching your back."],
@@ -14,7 +14,7 @@ const exercises = [
   ["Standing knee drives", "Core & cardio", 2, "Bring one knee up at a time, staying tall and moving at your own pace."],
   ["Incline push-ups", "Upper body", 2, "Use a sturdy counter or wall and keep your body in one straight line."],
   ["Hip hinges", "Mobility", 2, "Soften your knees and send your hips back, keeping your spine long."],
-  ["Dead bugs", "Core", 2, "Move opposite arm and leg slowly while keeping your back comfortably grounded."],
+  ["March in place", "Easy cardio", 2, "Stand tall, find your rhythm, and let your arms swing naturally."],
   ["Reverse lunges", "Leg strength", 2, "Step back gently, use a wall for balance, and keep the range comfortable."],
   ["Cat-cow stretch", "Back & mobility", 2, "On hands and knees, gently round and lengthen your spine with each breath."],
   ["Marching glute bridge", "Glutes & core", 2, "From a bridge, lift one foot just a little, then alternate without rocking."],
