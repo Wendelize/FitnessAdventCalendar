@@ -218,6 +218,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 
 /* Stats and account */
 .hud-buttons{display:grid;gap:8px}
+.hud-signin{grid-column:1/3;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;margin-top:5px;padding:6px 7px 5px;border:2px solid #f6ebc9;background:#47a568;color:#fff;box-shadow:2px 2px 0 #0b1226;font:400 7px/1.3 "Press Start 2P",monospace;text-align:left;cursor:pointer}
+.hud-signin small{color:#e3ffe9;font:700 7px "Silkscreen",monospace;letter-spacing:.5px}
+.hud-signin:active{transform:translate(2px,2px);box-shadow:none}
 .hud-stats-button{display:grid;gap:4px;background:#15244aeb;color:#ffe08a}
 .hud-stats-button small{color:#9fd3f0;font:700 7px/1 "Silkscreen",monospace;letter-spacing:.5px}
 .stats-body{display:flex;flex-direction:column;gap:14px}

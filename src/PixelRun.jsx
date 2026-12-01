@@ -226,7 +226,7 @@ function Snowfall() {
   </div>;
 }
 
-export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats }) {
+export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, signIn }) {
   const { width, height, gifts, skier, gates, lift, stars, windows, chimney } = pixelRunTrail;
   const scrollRef = useRef(null);
   const stageRef = useRef(null);
@@ -281,6 +281,7 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
         <span className="hud-kicker">✦ WINTER QUEST ✦</span>
         <span className="hud-stats">{currentDay} {currentDay === 1 ? "MOVE" : "MOVES"} · {minutes} MIN · {doneToday}/{currentDay} DONE</span>
         <span className="hud-bar" aria-hidden="true">{gifts.map(({ day }) => <i key={day} className={`${{ done: "done", opened: "open" }[giftState(day)] || ""} ${day === currentDay ? "today" : ""}`}/>)}</span>
+        {signIn && <button type="button" className="hud-signin" onClick={signIn}>SIGN IN WITH GOOGLE ▶<small>KEEP YOUR STREAK ON ANY DEVICE</small></button>}
       </div>
       <div className="hud-buttons">
         <button type="button" className="hud-button" onClick={() => openDay(currentDay)}>TODAY'S<br/>GIFT ▶</button>

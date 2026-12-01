@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { PixelRun, PixelRunWorkout } from "./PixelRun.jsx";
 import { StatsSheet } from "./StatsSheet.jsx";
+import { accountsEnabled, signInWithGoogle } from "./firebase.js";
 import { useProgress } from "./useProgress.js";
 import * as P from "./progress.js";
 
@@ -102,6 +103,11 @@ function App() {
     else dismissSheet();
   }
   function dismissSheet() { setActiveDay(null); setStatsOpen(false); }
+  // Signing in straight from the slope, before anything is done: the account starts empty, or
+  // brings back what was done on another device.
+  function signIn() {
+    signInWithGoogle().catch((error) => window.alert(`Couldn't sign in: ${error.message || error}`));
+  }
   function resetProgress() {
     if (!window.confirm(`Reset all progress for December ${year}${user ? ", in your account too" : ""}?`)) return;
     reset();
@@ -125,7 +131,7 @@ function App() {
       : <button type="button" className="dev-show" onClick={() => setDevOpen(true)} aria-label="Show preview controls">TEST</button>)}
     <main className="app-frame" aria-label="Fitness Advent Calendar">
       <PixelRun exercises={exercises} availableDays={availableDays} progress={progress} currentDay={currentDay} openDay={openDay}
-        streak={stats.streak} openStats={openStats}/>
+        streak={stats.streak} openStats={openStats} signIn={accountsEnabled && user === null ? signIn : null}/>
     </main>
     {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} progress={progress} update={update} close={closeSheet} dismiss={dismissSheet}/>}
     {statsOpen && <StatsSheet stats={stats} user={user} syncError={syncError} close={closeSheet} dismiss={dismissSheet}/>}
