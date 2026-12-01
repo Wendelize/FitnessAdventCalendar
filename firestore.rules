@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Each signed-in person has one progress document per December, users/{uid}/years/{year},
+// written whole by the app (see src/firebase.js). Nobody can see or change anyone else's.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/years/{year} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && year.matches('^20[0-9]{2}$') && isProgress(request.resource.data);
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // { opened: [day...], workouts: { [day]: {...} }, updatedAt: ms } and nothing else, with at
+    // most one entry per calendar day.
+    function isProgress(data) {
+      return data.keys().hasOnly(['opened', 'workouts', 'updatedAt'])
+        && data.opened is list && data.opened.size() <= 24
+        && data.workouts is map && data.workouts.size() <= 24
+        && data.updatedAt is int;
+    }
+  }
+}
