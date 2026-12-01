@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
-import { MOVE_ART, MOVE_LOOPS, MOVE_PALETTE, FRAME_W, FRAME_H } from "./moveArt.js";
+import { gridRects, hasMoveArt, MoveFrames, PixelMoveArt } from "./MoveIllustration.jsx";
 
 // Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. One skier descends it,
 // one gift per day waits on the trail, and a gift opens a near-full-window workout popup.
@@ -44,64 +44,6 @@ export function PixelSkier() {
     <rect x="3" y="9" width="2" height="3" fill="#1c2b4b"/><rect x="6" y="9" width="2" height="3" fill="#1c2b4b"/>
     <rect x="1" y="7" width="1" height="5" fill="#3b4254"/><rect x="10" y="7" width="1" height="5" fill="#3b4254"/>
     <rect x="0" y="12" width="8" height="1" fill="#3f82d8"/><rect x="3" y="13" width="8" height="1" fill="#3f82d8"/>
-  </svg>;
-}
-
-// A character grid (one char per pixel, "." transparent) as SVG rects, merging runs of a colour.
-function gridRects(rows, palette, offsetX = 0, keyPrefix = "") {
-  const rects = [];
-  rows.forEach((row, y) => {
-    let x = 0;
-    while (x < row.length) {
-      const ch = row[x];
-      let run = 1;
-      while (x + run < row.length && row[x + run] === ch) run += 1;
-      if (ch !== ".") rects.push(<rect key={`${keyPrefix}${y}-${x}`} x={offsetX + x} y={y} width={run} height="1" fill={palette[ch]}/>);
-      x += run;
-    }
-  });
-  return rects;
-}
-
-function MoveFrame({ frame }) {
-  return <svg viewBox={`0 0 ${FRAME_W} ${FRAME_H}`} aria-hidden="true" shapeRendering="crispEdges">{gridRects(frame.rows, MOVE_PALETTE)}</svg>;
-}
-
-// How to do a move: its frames in a row, from the start position to the end position.
-function MoveFrames({ art, name }) {
-  const frames = MOVE_ART[art];
-  if (!frames) return null;
-  return <ol className="move-frames" aria-label={`How to do ${name}, step by step`}>
-    {frames.map((frame, i) => <li key={frame.label}><MoveFrame frame={frame}/><span>{i + 1} {frame.label}</span></li>)}
-  </ol>;
-}
-
-// A move's animated loop: every frame side by side in one SVG, stepped through by CSS (px-frames).
-function MoveLoop({ loop }) {
-  const { frames, frameMs } = loop;
-  const rects = frames.flatMap((rows, f) => gridRects(rows, MOVE_PALETTE, f * FRAME_W, `${f}-`));
-  return <span className="move-loop" aria-hidden="true">
-    <svg viewBox={`0 0 ${FRAME_W * frames.length} ${FRAME_H}`} shapeRendering="crispEdges"
-      style={{ width: `${frames.length * 100}%`, "--frames": frames.length, "--fdur": `${(frames.length * frameMs) / 1000}s` }}>{rects}</svg>
-  </span>;
-}
-
-function PixelMoveArt({ day, art }) {
-  if (MOVE_LOOPS[art]) return <MoveLoop loop={MOVE_LOOPS[art]}/>;
-  const frames = MOVE_ART[art];
-  if (frames) return <MoveFrame frame={frames[0]}/>;
-  const pose = day % 3;
-  const limbs = pose === 1
-    ? [[1, 4, 3, 1], [8, 4, 3, 1], [3, 9, 1, 3], [8, 9, 1, 3]]
-    : pose === 2
-      ? [[2, 1, 1, 4], [9, 1, 1, 4], [4, 9, 1, 3], [7, 9, 1, 3]]
-      : [[1, 6, 3, 1], [8, 5, 3, 1], [4, 9, 1, 3], [7, 9, 3, 1]];
-  return <svg viewBox="0 0 12 12" aria-hidden="true" shapeRendering="crispEdges">
-    <rect x="2" y="11" width="8" height="1" fill="#15244a" opacity=".18"/>
-    <rect x="5" y="0" width="2" height="2" fill="#f3be9b"/>
-    <rect x="4" y="2" width="4" height="5" fill="#d9333e"/>
-    <rect x="4" y="7" width="4" height="2" fill="#1c2b4b"/>
-    {limbs.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} fill={i < 2 ? "#d9333e" : "#1c2b4b"}/>)}
   </svg>;
 }
 
@@ -389,7 +331,7 @@ export function PixelRunWorkout({ exercises, day, completed, toggleMoveDone, clo
           {routine.map((move) => {
             const done = completed.includes(move.day);
             return <article className={`pixel-run-move ${done ? "is-done" : ""} ${move.day === day ? "is-new" : ""}`} key={move.day}>
-              <div className={`move-art ${MOVE_ART[move.art] ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
+              <div className={`move-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
               <div className="move-info">
                 <span className="move-number">MOVE {pad(move.day)} · {move.minutes} MIN{move.day === day && <i>NEW</i>}</span>
                 <h3>{move.name}<button type="button" className="move-help" aria-expanded={openHelp?.day === move.day} aria-controls={`move-help-${move.day}`}
