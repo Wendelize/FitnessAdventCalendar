@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { PixelRun, PixelRunWorkout } from "./PixelRun.jsx";
 
 // A cumulative Christmas movement calendar: one new exercise joins the workout each day of December.
+// The optional fifth entry names the move's illustration in moveArt.js.
 const exercises = [
-  ["Dead bug", "Core", 2, "Lie on your back with knees and hands up, palms pressing lightly into your knees. Hold that press on one side while the other arm and leg slowly reach out long. Keep your lower back on the floor, come back, and switch sides."],
+  ["Dead bug", "Core", 2, "Lie on your back with knees and hands up, palms pressing lightly into your knees. Hold that press on one side while the other arm and leg slowly reach out long. Keep your lower back on the floor, come back, and switch sides.", "dead-bug"],
   ["Wall sit", "Leg strength", 1, "Keep your back against the wall and your knees comfortable. Breathe steadily."],
   ["Standing side stretch", "Mobility", 2, "Reach up and over gently. Make space between your ribs as you breathe."],
   ["Glute bridges", "Glutes", 2, "Press through your heels and lift your hips without arching your back."],
@@ -27,7 +28,7 @@ const exercises = [
   ["Standing hamstring stretch", "Flexibility", 2, "Place one heel forward and hinge gently until you feel a light stretch."],
   ["Skater steps", "Cardio", 2, "Step side to side with a soft bend in your knees. Keep it low impact."],
   ["Full-body stretch", "Recovery", 3, "Reach tall, take a slow breath, and let your shoulders soften as you exhale."],
-].map(([name, focus, minutes, cue], i) => ({ day: i + 1, name, focus, minutes, cue }));
+].map(([name, focus, minutes, cue, art], i) => ({ day: i + 1, name, focus, minutes, cue, art }));
 
 // The preview controls (fake date, unlock all, reset) exist only in `npm run dev`; Vite strips them from the build.
 const SHOW_DEV_CONTROLS = import.meta.env.DEV;

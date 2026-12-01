@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
+import { MOVE_ART, MOVE_PALETTE, FRAME_W, FRAME_H } from "./moveArt.js";
 
 // Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. One skier descends it,
 // one gift per day waits on the trail, and a gift opens a near-full-window workout popup.
@@ -62,7 +63,22 @@ function gridRects(rows, palette, offsetX = 0, keyPrefix = "") {
   return rects;
 }
 
-function PixelMoveArt({ day }) {
+function MoveFrame({ frame }) {
+  return <svg viewBox={`0 0 ${FRAME_W} ${FRAME_H}`} aria-hidden="true" shapeRendering="crispEdges">{gridRects(frame.rows, MOVE_PALETTE)}</svg>;
+}
+
+// How to do a move: its frames in a row, from the start position to the end position.
+function MoveFrames({ art, name }) {
+  const frames = MOVE_ART[art];
+  if (!frames) return null;
+  return <ol className="move-frames" aria-label={`How to do ${name}, step by step`}>
+    {frames.map((frame, i) => <li key={frame.label}><MoveFrame frame={frame}/><span>{i + 1} {frame.label}</span></li>)}
+  </ol>;
+}
+
+function PixelMoveArt({ day, art }) {
+  const frames = MOVE_ART[art];
+  if (frames) return <MoveFrame frame={frames[0]}/>;
   const pose = day % 3;
   const limbs = pose === 1
     ? [[1, 4, 3, 1], [8, 4, 3, 1], [3, 9, 1, 3], [8, 9, 1, 3]]
@@ -355,18 +371,22 @@ export function PixelRunWorkout({ exercises, day, completed, toggleMoveDone, clo
             <p className="hero-meta">{fresh.focus.toUpperCase()} · {fresh.minutes} MIN</p>
             <p className="hero-cue">{fresh.cue}</p>
           </div>
+          <MoveFrames art={fresh.art} name={fresh.name}/>
         </section>
         <section className="pixel-run-list" aria-label={`Day ${day} workout`}>
           <div className="list-heading"><span>DAY {pad(day)} WORKOUT</span><b>{routine.length} {routine.length === 1 ? "MOVE" : "MOVES"} · {minutes} MIN</b></div>
           {routine.map((move) => {
             const done = completed.includes(move.day);
             return <article className={`pixel-run-move ${done ? "is-done" : ""} ${move.day === day ? "is-new" : ""}`} key={move.day}>
-              <div className="move-art"><PixelMoveArt day={move.day}/></div>
+              <div className={`move-art ${MOVE_ART[move.art] ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
               <div className="move-info">
                 <span className="move-number">MOVE {pad(move.day)} · {move.minutes} MIN{move.day === day && <i>NEW</i>}</span>
                 <h3>{move.name}<button type="button" className="move-help" aria-expanded={openHelp?.day === move.day} aria-controls={`move-help-${move.day}`}
                   onClick={(event) => toggleHelp(move.day, event.currentTarget)} aria-label={`How to do ${move.name}`}>?</button></h3>
-                {openHelp?.day === move.day && <p className="move-help-bubble" id={`move-help-${move.day}`} role="note" style={{ "--arrow-x": `${openHelp.arrowX}px` }}>{move.cue}</p>}
+                {openHelp?.day === move.day && <div className="move-help-bubble" id={`move-help-${move.day}`} role="note" style={{ "--arrow-x": `${openHelp.arrowX}px` }}>
+                  <p>{move.cue}</p>
+                  <MoveFrames art={move.art} name={move.name}/>
+                </div>}
               </div>
               <button type="button" className="move-check" aria-pressed={done} onClick={() => toggleMoveDone(move.day)} aria-label={`${done ? "Unmark" : "Mark"} ${move.name} ${done ? "not done" : "done"}`}>{done ? "✓" : ""}</button>
             </article>;
