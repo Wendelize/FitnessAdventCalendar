@@ -116,6 +116,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .move-art svg{width:44px;height:44px}
 .move-art.has-frames{width:88px}
 .move-art.has-frames svg{width:84px;height:auto}
+.move-loop{display:block;width:84px;overflow:hidden}
+.move-art .move-loop svg{display:block;max-width:none;height:auto;animation:px-frames var(--fdur) steps(var(--frames)) infinite}
 .move-info{min-width:0;position:relative}
 .move-number{color:#b03238;font:700 8px "Silkscreen",monospace;letter-spacing:.5px}
 .move-number i{margin-left:6px;padding:1px 4px 0;background:#ffd54a;color:#1a2440;font-style:normal}

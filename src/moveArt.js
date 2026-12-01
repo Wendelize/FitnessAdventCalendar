@@ -124,3 +124,66 @@ const deadBug = [
 export const MOVE_ART = {
   "dead-bug": deadBug,
 };
+
+// --- Animated loops -------------------------------------------------------------------------------
+// The same rig with each limb driven by t, 0 at the start pose and 1 at full reach, so the in-between
+// frames keep the limbs their length. A loop is a flat list of frames shown frameMs apart; a held pose
+// is the same frame repeated.
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const rad = (deg) => (deg * Math.PI) / 180;
+const reach = (x, y, deg, len) => [Math.round(x + Math.cos(rad(deg)) * len), Math.round(y + Math.sin(rad(deg)) * len)];
+const ease = (t) => t * t * (3 - 2 * t);
+
+const lyingAt = {
+  // The thigh swings from straight up to nearly level while the knee opens, the foot ends low and long.
+  leg: (c, far, t) => {
+    const o = far ? -1 : 0;
+    const hip = [31 + o, 16 + o];
+    const thigh = lerp(-90, -12, t), shin = lerp(0, -12, t);
+    const knee = reach(...hip, thigh, 9);
+    const ankle = reach(...knee, shin, 9);
+    const toe = reach(...ankle, shin, 3);
+    // Nearly straight, one line: two rounded segments would show a kink at the knee.
+    if (Math.abs(thigh - shin) < 6) c.line(...hip, ...ankle, side(far, "n", "N"));
+    else { c.line(...hip, ...knee, side(far, "n", "N")); c.line(...knee, ...ankle, side(far, "n", "N")); }
+    c.line(ankle[0], ankle[1] + 1, toe[0], toe[1] + 1, side(far, "h", "H"));
+  },
+  // The straight arm sweeps up over the chest and back past the head.
+  arm: (c, far, t) => {
+    const o = far ? -1 : 0;
+    const shoulder = [18 + o, 17 + o];
+    const angle = lerp(-45, -150, t);
+    const wrist = reach(...shoulder, angle, 13);
+    const hand = reach(...shoulder, angle, 14);
+    c.line(...shoulder, ...wrist, side(far, "r", "R"));
+    c.rect(hand[0], hand[1], 2, 2, side(far, "s", "S"));
+  },
+};
+
+// tNear and tFar: how far each side's arm and leg have reached.
+const deadBugPose = (tNear, tFar) => {
+  const c = canvas();
+  lying.mat(c);
+  lyingAt.leg(c, true, tFar); lyingAt.arm(c, true, tFar);
+  lying.headAndTorso(c);
+  lyingAt.leg(c, false, tNear); lyingAt.arm(c, false, tNear);
+  return c.rows();
+};
+
+// Sweep 0 → 1 over `steps` frames, eased so the reach starts and lands softly.
+const sweep = (steps, from, to) => Array.from({ length: steps }, (_, i) => lerp(from, to, ease((i + 1) / steps)));
+const hold = (frames, t) => Array(frames).fill(t);
+
+function deadBugLoop() {
+  const out = sweep(5, 0, 1), back = sweep(5, 1, 0);
+  const oneSide = [...hold(4, 0), ...out, ...hold(4, 1), ...back];
+  return [
+    ...oneSide.map((t) => deadBugPose(t, 0)),
+    ...oneSide.map((t) => deadBugPose(0, t)),
+  ];
+}
+
+export const MOVE_LOOPS = {
+  "dead-bug": { frameMs: 130, frames: deadBugLoop() },
+};

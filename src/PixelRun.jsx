@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
-import { MOVE_ART, MOVE_PALETTE, FRAME_W, FRAME_H } from "./moveArt.js";
+import { MOVE_ART, MOVE_LOOPS, MOVE_PALETTE, FRAME_W, FRAME_H } from "./moveArt.js";
 
 // Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. One skier descends it,
 // one gift per day waits on the trail, and a gift opens a near-full-window workout popup.
@@ -76,7 +76,18 @@ function MoveFrames({ art, name }) {
   </ol>;
 }
 
+// A move's animated loop: every frame side by side in one SVG, stepped through by CSS (px-frames).
+function MoveLoop({ loop }) {
+  const { frames, frameMs } = loop;
+  const rects = frames.flatMap((rows, f) => gridRects(rows, MOVE_PALETTE, f * FRAME_W, `${f}-`));
+  return <span className="move-loop" aria-hidden="true">
+    <svg viewBox={`0 0 ${FRAME_W * frames.length} ${FRAME_H}`} shapeRendering="crispEdges"
+      style={{ width: `${frames.length * 100}%`, "--frames": frames.length, "--fdur": `${(frames.length * frameMs) / 1000}s` }}>{rects}</svg>
+  </span>;
+}
+
 function PixelMoveArt({ day, art }) {
+  if (MOVE_LOOPS[art]) return <MoveLoop loop={MOVE_LOOPS[art]}/>;
   const frames = MOVE_ART[art];
   if (frames) return <MoveFrame frame={frames[0]}/>;
   const pose = day % 3;
