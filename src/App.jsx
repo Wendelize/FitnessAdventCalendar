@@ -29,9 +29,12 @@ const exercises = [
   ["Full-body stretch", "Recovery", 3, "Reach tall, take a slow breath, and let your shoulders soften as you exhale."],
 ].map(([name, focus, minutes, cue], i) => ({ day: i + 1, name, focus, minutes, cue }));
 
+// The preview controls (fake date, unlock all, reset) exist only in `npm run dev`; Vite strips them from the build.
+const SHOW_DEV_CONTROLS = import.meta.env.DEV;
+
 function firstPreviewDate() {
   const now = new Date();
-  if (now.getMonth() === 11) return now;
+  if (!SHOW_DEV_CONTROLS || now.getMonth() === 11) return now;
   if (now.getMonth() === 0) return new Date(now.getFullYear() - 1, 11, 24);
   return new Date(now.getFullYear(), 11, 1);
 }
@@ -105,7 +108,7 @@ function App() {
   }
 
   return <div className="app-shell">
-    {devOpen
+    {SHOW_DEV_CONTROLS && (devOpen
       ? <section className="dev-strip" aria-label="Preview controls">
         <span className="dev-tag">TEST</span>
         <label>PREVIEW DATE<input value={localDateValue(previewDate)} onChange={(event) => changePreviewDate(event.target.value)} type="date"/></label>
@@ -113,7 +116,7 @@ function App() {
         <button type="button" onClick={resetProgress}>RESET PROGRESS</button>
         <button type="button" className="dev-hide" onClick={() => setDevOpen(false)}>HIDE ✕</button>
       </section>
-      : <button type="button" className="dev-show" onClick={() => setDevOpen(true)} aria-label="Show preview controls">TEST</button>}
+      : <button type="button" className="dev-show" onClick={() => setDevOpen(true)} aria-label="Show preview controls">TEST</button>)}
     <main className="app-frame" aria-label="Fitness Advent Calendar">
       <PixelRun exercises={exercises} availableDays={availableDays} openedDays={openedDays} completed={completedMoves} currentDay={currentDay} openDay={openDay}/>
     </main>
