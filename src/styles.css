@@ -208,6 +208,38 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .finish-list .is-skipped h3{color:#6d7f9c}
 .finish-mark{display:grid;place-items:center;width:34px;height:34px;border:3px solid #15244a;background:#fff;color:#6d7f9c;font:400 14px "Press Start 2P",monospace}
 .is-done .finish-mark{background:#47a568;color:#fff}
+/* Logging reps on the finish screen */
+.finish-note{margin:12px 0 0;font:400 19px/1.15 "VT323",monospace;color:#e9f0ff}
+.reps-input{display:flex;align-items:center;gap:6px;margin-top:7px}
+.reps-input .pixel-button{width:30px;height:30px;padding:0;font-size:11px}
+.reps-input input{width:62px;height:30px;padding:0 4px;border:2px solid #15244a;background:#fff;color:#15244a;font:400 22px/1 "VT323",monospace;text-align:center;-moz-appearance:textfield}
+.reps-input input::-webkit-inner-spin-button,.reps-input input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.reps-input span{color:#5b6d8f;font:700 8px "Silkscreen",monospace;letter-spacing:.5px}
+
+/* Stats and account */
+.hud-buttons{display:grid;gap:8px}
+.hud-stats-button{display:grid;gap:4px;background:#15244aeb;color:#ffe08a}
+.hud-stats-button small{color:#9fd3f0;font:700 7px/1 "Silkscreen",monospace;letter-spacing:.5px}
+.stats-body{display:flex;flex-direction:column;gap:14px}
+.stats-account{padding:14px;background:#1f3566;color:#fff6d6;border:3px solid #0b1226;box-shadow:4px 4px 0 #0b1226;font:400 19px/1.15 "VT323",monospace}
+.stats-account p{margin:0}
+.stats-account .pixel-cta{margin-top:12px}
+.stats-account.is-signed-in{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.stats-account.is-signed-in>div{flex:1;min-width:0}
+.stats-account img{width:40px;height:40px;border:2px solid #f6ebc9;image-rendering:pixelated}
+.stats-account b{display:block;margin-top:4px;font:400 10px/1.4 "Press Start 2P",monospace;overflow-wrap:anywhere}
+.stats-account .pixel-button{border-color:#f6ebc9;box-shadow:2px 2px 0 #0b1226}
+.stats-label{color:#9fd3f0;font:700 8px "Silkscreen",monospace;letter-spacing:.5px}
+.stats-error{grid-column:1/-1;margin-top:10px!important;color:#ffb3b3}
+.stats-heading{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:8px 0 0;padding:0 2px 8px;border-bottom:3px solid #15244a;font:400 8px/1.4 "Press Start 2P",monospace;color:#15244a}
+.stats-heading b{font:700 10px "Silkscreen",monospace;color:#5b6d8f}
+.stats-note{flex:1;color:#9fd3f0;font:700 8px "Silkscreen",monospace;letter-spacing:.5px}
+.stats-list{margin-top:0;border-top:0}
+.stats-value{display:grid;justify-items:end;gap:3px;color:#15244a;font:400 11px "Press Start 2P",monospace;font-variant-numeric:tabular-nums}
+.stats-value small{color:#5b6d8f;font:700 7px "Silkscreen",monospace;letter-spacing:.5px}
+.stats-empty{margin:0;font:400 19px/1.15 "VT323",monospace;color:#2d3d63}
+@media(min-width:760px){.stats-totals{grid-template-columns:repeat(4,1fr)}}
+
 @media(min-width:760px){.player-layout{grid-template-columns:1.25fr 1fr;align-items:start}}
 
 @media(max-width:600px){.app-frame{max-width:none;box-shadow:none}.dev-strip{gap:6px 12px;padding:6px 10px}.pixel-run-backdrop{padding:0}.pixel-run-window{width:100%;height:100dvh;max-height:100dvh;border-width:0;outline:0;box-shadow:none}.pixel-run-body{padding:12px}.pixel-run-hero{grid-template-columns:72px 1fr;gap:12px;padding:12px}.hero-gift{width:72px;height:72px}.hero-gift svg{width:60px;height:60px}.pixel-run-hero h2{font-size:14px}.move-art{width:48px;height:48px}.move-art.has-frames{width:76px}.move-art.has-frames svg{width:72px}.pixel-run-footer{padding:10px 12px}.pixel-run-footer button{padding:10px 9px}.player-clock{font-size:36px}.player-art{height:120px}.player-art svg{height:96px}}

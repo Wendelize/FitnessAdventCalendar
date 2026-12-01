@@ -34,6 +34,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,svg,webp,woff2}"],
         navigateFallback: "/index.html",
+        // Firebase Auth's sign-in pages live under /__/ on the hosting domain: never answer them with the app.
+        navigateFallbackDenylist: [/^\/__\//],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.origin === "https://fonts.googleapis.com",

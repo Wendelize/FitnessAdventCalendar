@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { PixelRun, PixelRunWorkout } from "./PixelRun.jsx";
+import { StatsSheet } from "./StatsSheet.jsx";
+import { useProgress } from "./useProgress.js";
+import * as P from "./progress.js";
+
+// Moves you hold rather than repeat: their log is the seconds held, not reps.
+const HOLDS = new Set(["Side plank", "Plank"]);
 
 // A cumulative Christmas movement calendar: one new exercise joins the workout each day of December.
 // The optional fifth entry names the move's illustration in moveArt.js.
@@ -28,7 +34,7 @@ const exercises = [
   ["Standing hamstring stretch", "Flexibility", 2, "Place one heel forward and hinge gently until you feel a light stretch."],
   ["Skater steps", "Cardio", 2, "Step side to side with a soft bend in your knees. Keep it low impact."],
   ["Full-body stretch", "Recovery", 3, "Reach tall, take a slow breath, and let your shoulders soften as you exhale."],
-].map(([name, focus, minutes, cue, art], i) => ({ day: i + 1, name, focus, minutes, cue, art }));
+].map(([name, focus, minutes, cue, art], i) => ({ day: i + 1, name, focus, minutes, cue, art, hold: HOLDS.has(name) }));
 
 // The preview controls (fake date, unlock all, reset) exist only in `npm run dev`; Vite strips them from the build.
 const SHOW_DEV_CONTROLS = import.meta.env.DEV;
@@ -45,20 +51,15 @@ function localDateValue(date) {
 }
 
 function calendarYearFor(date) { return date.getMonth() === 0 ? date.getFullYear() - 1 : date.getFullYear(); }
-function readDays(key) {
-  try { return JSON.parse(localStorage.getItem(key) || "[]"); }
-  catch { return []; }
-}
 
 function App() {
   const [previewDate, setPreviewDate] = useState(firstPreviewDate);
   const [unlockAll, setUnlockAll] = useState(false);
   const [activeDay, setActiveDay] = useState(null);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [devOpen, setDevOpen] = useState(() => localStorage.getItem("fitness-advent-dev") !== "closed");
-  const initialYear = calendarYearFor(firstPreviewDate());
-  const [openedDays, setOpenedDays] = useState(() => readDays(`fitness-advent-opened-${initialYear}`));
-  const [completedMoves, setCompletedMoves] = useState(() => readDays(`fitness-advent-completed-${initialYear}`));
   const year = calendarYearFor(previewDate);
+  const { user, progress, update, reset, syncError } = useProgress(year);
   const availableDays = useMemo(() => {
     if (unlockAll || previewDate.getFullYear() > year) return 24;
     if (previewDate.getFullYear() === year && previewDate.getMonth() === 11) return Math.min(24, previewDate.getDate());
@@ -66,52 +67,42 @@ function App() {
   }, [previewDate, unlockAll, year]);
   const currentDay = previewDate.getMonth() === 11 ? Math.min(24, previewDate.getDate()) : 1;
 
+  const sheetOpen = Boolean(activeDay || statsOpen);
+  const stats = useMemo(() => P.progressStats(progress, exercises, availableDays), [progress, availableDays]);
+
   useEffect(() => { localStorage.setItem("fitness-advent-dev", devOpen ? "open" : "closed"); }, [devOpen]);
   useEffect(() => {
-    setOpenedDays(readDays(`fitness-advent-opened-${year}`));
-    setCompletedMoves(readDays(`fitness-advent-completed-${year}`));
-  }, [year]);
-  useEffect(() => {
-    if (!activeDay) return undefined;
-    const onKeyDown = (event) => event.key === "Escape" && (window.history.state?.sheet ? window.history.back() : setActiveDay(null));
+    if (!sheetOpen) return undefined;
+    const onKeyDown = (event) => event.key === "Escape" && (window.history.state?.sheet ? window.history.back() : dismissSheet());
     window.addEventListener("keydown", onKeyDown);
     document.body.classList.add("sheet-open");
     return () => { window.removeEventListener("keydown", onKeyDown); document.body.classList.remove("sheet-open"); };
-  }, [activeDay]);
+  }, [sheetOpen]);
 
-  function storeDays(type, days) { localStorage.setItem(`fitness-advent-${type}-${year}`, JSON.stringify(days)); }
   function openDay(day) {
     if (day > availableDays) return;
-    setOpenedDays((previous) => {
-      const next = previous.includes(day) ? previous : [...previous, day];
-      storeDays("opened", next);
-      return next;
-    });
+    update((current) => P.markOpened(current, day));
     window.history.pushState({ sheet: day, phase: "gift", depth: 1 }, "");
     setActiveDay(day);
   }
+  function openStats() {
+    window.history.pushState({ sheet: "stats", depth: 1 }, "");
+    setStatsOpen(true);
+  }
   // The open sheet, and each step inside it, is a browser history entry, so the phone's back gesture,
   // the browser's back button and Escape all step back through it. `depth` counts the sheet's entries:
-  // closing goes back past all of them, and PixelRunWorkout hears the popstate and dismisses the sheet.
+  // closing goes back past all of them, and the sheet hears the popstate and dismisses itself.
   function closeSheet() {
-    if (!activeDay) return;
+    if (!sheetOpen) return;
     const depth = window.history.state?.sheet ? window.history.state.depth : 0;
     if (depth) window.history.go(-depth);
-    else setActiveDay(null);
+    else dismissSheet();
   }
-  function markMoveDone(day) {
-    setCompletedMoves((previous) => {
-      if (previous.includes(day)) return previous;
-      const next = [...previous, day];
-      storeDays("completed", next);
-      return next;
-    });
-  }
+  function dismissSheet() { setActiveDay(null); setStatsOpen(false); }
   function resetProgress() {
-    if (!window.confirm(`Reset opened days and completed moves for December ${year}?`)) return;
-    localStorage.removeItem(`fitness-advent-opened-${year}`);
-    localStorage.removeItem(`fitness-advent-completed-${year}`);
-    setOpenedDays([]); setCompletedMoves([]); closeSheet();
+    if (!window.confirm(`Reset all progress for December ${year}${user ? ", in your account too" : ""}?`)) return;
+    reset();
+    closeSheet();
   }
   function changePreviewDate(value) {
     if (!value) return;
@@ -130,9 +121,11 @@ function App() {
       </section>
       : <button type="button" className="dev-show" onClick={() => setDevOpen(true)} aria-label="Show preview controls">TEST</button>)}
     <main className="app-frame" aria-label="Fitness Advent Calendar">
-      <PixelRun exercises={exercises} availableDays={availableDays} openedDays={openedDays} completed={completedMoves} currentDay={currentDay} openDay={openDay}/>
+      <PixelRun exercises={exercises} availableDays={availableDays} progress={progress} currentDay={currentDay} openDay={openDay}
+        streak={stats.streak} openStats={openStats}/>
     </main>
-    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} completed={completedMoves} markMoveDone={markMoveDone} close={closeSheet} dismiss={() => setActiveDay(null)}/>}
+    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} progress={progress} update={update} close={closeSheet} dismiss={dismissSheet}/>}
+    {statsOpen && <StatsSheet stats={stats} user={user} syncError={syncError} close={closeSheet} dismiss={dismissSheet}/>}
   </div>;
 }
 

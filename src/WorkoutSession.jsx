@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
+import { finishWorkout, isMoveDone, markMoveDone, moveLog, movesDone, setReps } from "./progress.js";
 
 // Doing the day's workout: first pick the order of the moves, then exercise mode shows one move at
 // a time. Each move's time is tracked (there is no target to beat), with a short rest between moves.
@@ -195,7 +196,7 @@ function useWakeLock(active) {
   }, [active]);
 }
 
-export function WorkoutPlayer({ moves, day, completed, markMoveDone, confirmLeave, close }) {
+export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, close }) {
   const [index, setIndex] = useState(0);
   const [resting, setResting] = useState(false);
   // ms on the current move, ms in all, ms of rest left, and how long this rest was (for its bar).
@@ -209,7 +210,8 @@ export function WorkoutPlayer({ moves, day, completed, markMoveDone, confirmLeav
   const move = moves[index];
   const next = moves[index + 1];
   const restSeconds = Math.max(0, Math.ceil(time.rest / 1000));
-  const doneCount = moves.filter((m) => completed.includes(m.day)).length;
+  const isDone = (moveDay) => isMoveDone(progress, day, moveDay);
+  const doneCount = moves.filter((m) => isDone(m.day)).length;
 
   // The clocks run on real elapsed time, so a throttled background tab or a locked phone keeps counting.
   useEffect(() => {
@@ -227,14 +229,20 @@ export function WorkoutPlayer({ moves, day, completed, markMoveDone, confirmLeav
   function goTo(target, { rest = false } = {}) {
     const kept = { ...moveTimes, [move.day]: time.move };
     setMoveTimes(kept);
-    if (target >= moves.length) { setFinished(true); return; }
+    if (target >= moves.length) { finish(kept); return; }
     const to = Math.max(0, target);
     setIndex(to);
     setResting(rest);
     setTime((t) => ({ ...t, move: kept[moves[to].day] || 0, rest: REST_MS, restLength: REST_MS }));
   }
+  // The end of the workout: its time, and each move's, go into the day's log (if any move got done).
+  function finish(kept) {
+    const moveSeconds = Object.fromEntries(Object.entries(kept).map(([d, ms]) => [d, Math.round(ms / 1000)]));
+    update((p) => (movesDone(p, day) ? finishWorkout(p, day, Math.max(1, Math.round(time.total / 1000)), moveSeconds) : p));
+    setFinished(true);
+  }
   function completeMove() {
-    markMoveDone(move.day);
+    update((p) => markMoveDone(p, day, move.day));
     goTo(index + 1, { rest: true });
   }
   function endRest() {
@@ -287,14 +295,17 @@ export function WorkoutPlayer({ moves, day, completed, markMoveDone, confirmLeav
             <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
             <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
           </dl>
+          {doneCount > 0 && <p className="finish-note">How many reps did you do? Log them below, they add up in your stats.</p>}
         </section>
         <ol className="order-list finish-list">
           {moves.map((m, i) => {
-            const isDone = completed.includes(m.day);
-            return <li key={m.day} className={`order-row ${isDone ? "is-done" : "is-skipped"}`}>
+            const done = isDone(m.day);
+            return <li key={m.day} className={`order-row ${done ? "is-done" : "is-skipped"}`}>
               <b className="order-pos">{pad(i + 1)}</b>
-              <div className="order-info"><h3>{m.name}</h3><span>{isDone ? "DONE" : "SKIPPED"}{moveTimes[m.day] >= 1000 && ` · ${elapsed(moveTimes[m.day])}`}</span></div>
-              <b className="finish-mark" aria-hidden="true">{isDone ? "✓" : "–"}</b>
+              <div className="order-info"><h3>{m.name}</h3><span>{done ? (m.hold ? "HELD" : "DONE") : "SKIPPED"}{moveTimes[m.day] >= 1000 && ` · ${elapsed(moveTimes[m.day])}`}</span>
+                {done && !m.hold && <RepsInput name={m.name} value={moveLog(progress, day, m.day)?.reps ?? null} onChange={(reps) => update((p) => setReps(p, day, m.day, reps))}/>}
+              </div>
+              <b className="finish-mark" aria-hidden="true">{done ? "✓" : "–"}</b>
             </li>;
           })}
         </ol>
@@ -311,7 +322,7 @@ export function WorkoutPlayer({ moves, day, completed, markMoveDone, confirmLeav
   return <>
     <div className={`pixel-run-body player-body ${paused ? "is-paused" : ""} ${resting ? "is-resting" : ""}`}>
       <ol className="player-steps" aria-label={`Move ${index + 1} of ${moves.length}`}>
-        {moves.map((m, i) => <li key={m.day} className={`${completed.includes(m.day) ? "done" : ""} ${i === index ? "current" : ""}`} title={m.name}/>)}
+        {moves.map((m, i) => <li key={m.day} className={`${isDone(m.day) ? "done" : ""} ${i === index ? "current" : ""}`} title={m.name}/>)}
       </ol>
       <div className="player-layout">
         <section className="player-card">
@@ -360,4 +371,16 @@ export function WorkoutPlayer({ moves, day, completed, markMoveDone, confirmLeav
         {pauseButton}
       </footer>}
   </>;
+}
+
+// How many reps of a move were done: type a number, or step it with − and +. Empty means not logged.
+function RepsInput({ name, value, onChange }) {
+  const step = (by) => onChange(Math.max(0, (value ?? 0) + by));
+  return <div className="reps-input">
+    <button type="button" className="pixel-button" onClick={() => step(-1)} disabled={!value} aria-label={`One rep less of ${name}`}>−</button>
+    <input type="number" inputMode="numeric" min="0" max="9999" value={value ?? ""} placeholder="–" aria-label={`Reps of ${name}`}
+      onChange={(event) => onChange(event.target.value === "" ? null : Math.min(9999, Math.max(0, Math.floor(Number(event.target.value)) || 0)))}/>
+    <button type="button" className="pixel-button" onClick={() => step(1)} aria-label={`One rep more of ${name}`}>+</button>
+    <span>REPS</span>
+  </div>;
 }
