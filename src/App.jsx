@@ -12,10 +12,10 @@ const HOLDS = new Set(["Side plank", "Plank"]);
 // The optional fifth entry names the move's illustration in moveArt.js.
 const exercises = [
   ["Dead bug", "Core", 2, "Lie on your back with knees and hands up, palms pressing lightly into your knees. Hold that press on one side while the other arm and leg slowly reach out long. Keep your lower back on the floor, come back, and switch sides.", "dead-bug"],
-  ["Sit-ups", "Core", 2, "Lie on your back with knees bent, curl your torso up toward your knees, then lower slowly.", "sit-ups"],
+  ["Squats", "Leg strength", 2, "Sit your hips back and down with your chest lifted, then drive through your feet to stand.", "squats"],
   ["Side plank", "Core", 1, "Support yourself on one forearm or hand and hold your body in one long, straight line.", "side-plank"],
   ["Crab walk", "Glutes & hips", 2, "Stay in a shallow squat and step sideways while keeping steady outward pressure on a band above your knees.", "crab-walk"],
-  ["Squats", "Leg strength", 2, "Sit your hips back and down with your chest lifted, then drive through your feet to stand.", "squats"],
+  ["Sit-ups", "Core", 2, "Lie on your back with knees bent, curl your torso up toward your knees, then lower slowly.", "sit-ups"],
   ["Plank", "Core", 1, "Hold a straight line from head to heels on your forearms or hands while bracing your core.", "plank"],
   ["Chair squats", "Leg strength", 2, "Reach your hips back toward a chair, then stand tall through your feet."],
   ["Arm circles", "Shoulders", 1, "Start with small circles and gradually make them a little bigger."],
