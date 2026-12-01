@@ -71,6 +71,9 @@ function App() {
   const stats = useMemo(() => P.progressStats(progress, exercises, availableDays), [progress, availableDays]);
 
   useEffect(() => { localStorage.setItem("fitness-advent-dev", devOpen ? "open" : "closed"); }, [devOpen]);
+  // A reload with a sheet open starts on the slope, but the browser keeps the sheet's history entry.
+  // Clear it, or the next sheet's back step would land on it and stay open.
+  useEffect(() => { if (window.history.state?.sheet) window.history.replaceState(null, ""); }, []);
   useEffect(() => {
     if (!sheetOpen) return undefined;
     const onKeyDown = (event) => event.key === "Escape" && (window.history.state?.sheet ? window.history.back() : dismissSheet());
