@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
 
@@ -310,7 +310,29 @@ export function PixelRun({ exercises, availableDays, openedDays, completed, curr
   </div>;
 }
 
+// The "?" next to a move's name opens its description in a small bubble. Clicking anywhere else
+// or pressing Escape closes the bubble (Escape is caught here so it doesn't close the whole sheet).
+function useMoveHelp() {
+  const [openHelp, setOpenHelp] = useState(null);
+  useEffect(() => {
+    if (openHelp === null) return undefined;
+    const onPointerDown = (event) => !event.target.closest(".move-help, .move-help-bubble") && setOpenHelp(null);
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setOpenHelp(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => { document.removeEventListener("pointerdown", onPointerDown); window.removeEventListener("keydown", onKeyDown, true); };
+  }, [openHelp]);
+  // The bubble's arrow points at the "?" button, wherever the move name puts it.
+  const toggleHelp = (day, button) => setOpenHelp((current) => (current?.day === day ? null : { day, arrowX: button.offsetLeft + button.offsetWidth / 2 - 6 }));
+  return [openHelp, toggleHelp];
+}
+
 export function PixelRunWorkout({ exercises, day, completed, toggleMoveDone, close }) {
+  const [openHelp, toggleHelp] = useMoveHelp();
   const routine = exercises.slice(0, day);
   const fresh = exercises[day - 1];
   const minutes = routine.reduce((sum, move) => sum + move.minutes, 0);
@@ -336,8 +358,9 @@ export function PixelRunWorkout({ exercises, day, completed, toggleMoveDone, clo
               <div className="move-art"><PixelMoveArt day={move.day}/></div>
               <div className="move-info">
                 <span className="move-number">MOVE {pad(move.day)} · {move.minutes} MIN{move.day === day && <i>NEW</i>}</span>
-                <h3>{move.name}</h3>
-                <p>{move.cue}</p>
+                <h3>{move.name}<button type="button" className="move-help" aria-expanded={openHelp?.day === move.day} aria-controls={`move-help-${move.day}`}
+                  onClick={(event) => toggleHelp(move.day, event.currentTarget)} aria-label={`How to do ${move.name}`}>?</button></h3>
+                {openHelp?.day === move.day && <p className="move-help-bubble" id={`move-help-${move.day}`} role="note" style={{ "--arrow-x": `${openHelp.arrowX}px` }}>{move.cue}</p>}
               </div>
               <button type="button" className="move-check" aria-pressed={done} onClick={() => toggleMoveDone(move.day)} aria-label={`${done ? "Unmark" : "Mark"} ${move.name} ${done ? "not done" : "done"}`}>{done ? "✓" : ""}</button>
             </article>;

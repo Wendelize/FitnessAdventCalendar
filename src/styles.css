@@ -109,11 +109,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .pixel-run-move.is-new{background:#fff8dc}
 .move-art{width:56px;height:56px;display:grid;place-items:center;background:#d9e6ea;border:2px solid #15244a}
 .move-art svg{width:44px;height:44px}
-.move-info{min-width:0}
+.move-info{min-width:0;position:relative}
 .move-number{color:#b03238;font:700 8px "Silkscreen",monospace;letter-spacing:.5px}
 .move-number i{margin-left:6px;padding:1px 4px 0;background:#ffd54a;color:#1a2440;font-style:normal}
 .pixel-run-move h3{margin:4px 0 2px;font:400 11px/1.4 "Press Start 2P",monospace;color:#15244a}
-.pixel-run-move p{margin:0;font:400 18px/1.1 "VT323",monospace;color:#4b5b78}
+.move-help{width:20px;height:20px;margin-left:8px;padding:1px 0 0 1px;vertical-align:middle;border:2px solid #15244a;background:#ffd54a;color:#15244a;box-shadow:2px 2px 0 #15244a;font:400 9px/1 "Press Start 2P",monospace;cursor:pointer}
+.move-help[aria-expanded="true"]{background:#15244a;color:#ffd54a;box-shadow:none;transform:translate(2px,2px)}
+.move-help-bubble{position:absolute;z-index:2;top:calc(100% + 8px);left:0;right:-58px;margin:0;padding:10px 12px;background:#15244a;color:#e9f0ff;border:2px solid #0b1226;box-shadow:4px 4px 0 rgba(11,18,38,.35);font:400 18px/1.15 "VT323",monospace;animation:pixel-run-pop .12s steps(3,end)}
+.move-help-bubble::before{content:"";position:absolute;top:-8px;left:var(--arrow-x,24px);width:12px;height:8px;background:#15244a;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .move-check{width:40px;height:40px;border:3px solid #15244a;background:#fff;color:#fff;font:400 16px "Press Start 2P",monospace;box-shadow:3px 3px 0 #15244a;cursor:pointer}
 .is-done .move-check{background:#47a568}
 .is-done h3{text-decoration:line-through;color:#6d7f9c}
