@@ -46,6 +46,22 @@ export function PixelSkier() {
   </svg>;
 }
 
+// A character grid (one char per pixel, "." transparent) as SVG rects, merging runs of a colour.
+function gridRects(rows, palette, offsetX = 0, keyPrefix = "") {
+  const rects = [];
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const ch = row[x];
+      let run = 1;
+      while (x + run < row.length && row[x + run] === ch) run += 1;
+      if (ch !== ".") rects.push(<rect key={`${keyPrefix}${y}-${x}`} x={offsetX + x} y={y} width={run} height="1" fill={palette[ch]}/>);
+      x += run;
+    }
+  });
+  return rects;
+}
+
 function PixelMoveArt({ day }) {
   const pose = day % 3;
   const limbs = pose === 1
@@ -204,17 +220,7 @@ const CABIN_COLORS = ["#c42a3a", "#3a86c8", "#7a2a3a", "#3a86c8", "#c42a3a"];
 function PixelSprite({ sprite, className = "", style }) {
   const { frames, palette } = sprite;
   const h = frames[0].length, w = frames[0][0].length;
-  const rects = [];
-  frames.forEach((rows, f) => rows.forEach((row, y) => {
-    let x = 0;
-    while (x < row.length) {
-      const ch = row[x];
-      let run = 1;
-      while (x + run < row.length && row[x + run] === ch) run += 1;
-      if (ch !== ".") rects.push(<rect key={`${f}-${y}-${x}`} x={f * w + x} y={y} width={run} height="1" fill={palette[ch]}/>);
-      x += run;
-    }
-  }));
+  const rects = frames.flatMap((rows, f) => gridRects(rows, palette, f * w, `${f}-`));
   return <span className={`px-sprite ${className}`} style={{ width: w, height: h, ...style }} aria-hidden="true">
     <svg viewBox={`0 0 ${w * frames.length} ${h}`} width={w * frames.length} height={h} shapeRendering="crispEdges" style={{ "--frames": frames.length }}>{rects}</svg>
   </span>;
