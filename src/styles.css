@@ -95,18 +95,31 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .pixel-run-titlebar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:#15244a;color:#ffe08a;font:400 10px/1.4 "Press Start 2P",monospace;border-bottom:4px solid #0b1226}
 .pixel-run-close{width:34px;height:34px;flex:0 0 34px;border:2px solid #f6ebc9;background:#d9363f;color:#fff;font:400 12px "Press Start 2P",monospace;box-shadow:2px 2px 0 #0b1226;cursor:pointer}
 .pixel-run-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 22px 22px;scrollbar-width:thin;scrollbar-color:#15244a #d9e6ea}
-.pixel-run-hero{display:grid;grid-template-columns:96px 1fr;gap:18px;align-items:center;padding:16px 18px;background:#1f3566;color:#fff6d6;border:3px solid #0b1226;box-shadow:4px 4px 0 #0b1226}
-.hero-gift{display:grid;place-items:center;width:96px;height:96px;background:#15244a;border:2px solid #f6ebc9}
-.hero-gift svg{width:84px;height:84px}
 .hero-kicker{display:block;color:#ffd54a;font:400 8px/1.4 "Press Start 2P",monospace}
-.pixel-run-hero h2{margin:8px 0 6px;font:400 17px/1.35 "Press Start 2P",monospace;text-shadow:2px 2px #0b1226}
 .hero-meta{margin:0;color:#9fd3f0;font:700 9px "Silkscreen",monospace;letter-spacing:.5px}
-.hero-cue{margin:8px 0 0;font:400 20px/1.15 "VT323",monospace;color:#e9f0ff}
-/* How to do a move: its frames in a row, start position to end position */
-.move-frames{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0 0;padding:0;list-style:none}
-.move-frames li{min-width:0;display:grid;gap:4px;padding:5px 5px 4px;background:#d9e6ea;border:2px solid #15244a;box-shadow:2px 2px 0 #0b1226}
-.move-frames svg{display:block;width:100%;height:auto}
-.move-frames span{color:#15244a;font:700 7px/1 "Silkscreen",monospace;letter-spacing:.5px;text-align:center}
+/* The day's gift: it shakes, the lid flies off in a burst of sparks, and the new move pops out */
+.gift-stage{display:grid;justify-items:center;padding:16px 14px 18px;background:#1f3566;color:#fff6d6;border:3px solid #0b1226;box-shadow:4px 4px 0 #0b1226;text-align:center}
+.gift-stage h2{margin:0 0 6px;font:400 17px/1.35 "Press Start 2P",monospace;text-shadow:2px 2px #0b1226}
+.gift-reveal{position:relative;width:100%;max-width:420px}
+.gift-reveal .player-art{height:180px;margin:14px 0 16px}
+.unwrap{position:absolute;inset:0;display:grid;place-items:center;padding:0;border:0;background:transparent;cursor:pointer}
+.unwrap>*{grid-area:1/1}
+.unwrap-gift{position:relative;width:112px;height:112px;animation:unwrap-shake .7s .2s step-end both}
+.unwrap-gift svg{position:absolute;inset:0;width:100%;height:100%}
+.unwrap-lid{animation:unwrap-lid .5s .9s steps(5,end) both}
+.unwrap-box{animation:unwrap-box .4s 1s steps(4,end) both}
+.unwrap-flash{width:32px;height:32px;background:#ffe9a0;animation:unwrap-flash .35s .9s steps(4,end) both}
+.unwrap-spark{width:6px;height:6px;background:#ffd54a;animation:unwrap-spark .6s .9s steps(5,end) both}
+.unwrap-spark:nth-child(odd){background:#fff6c8}
+.is-unwrapping .reveal-art{animation:unwrap-art .4s 1.15s steps(4,end) both}
+.is-unwrapping h2,.is-unwrapping .hero-meta{animation:unwrap-text .3s 1.4s steps(3,end) both}
+@keyframes unwrap-shake{0%{transform:none}15%{transform:rotate(-7deg)}30%{transform:rotate(7deg)}45%{transform:rotate(-7deg)}60%{transform:translateY(-8px) rotate(5deg)}75%{transform:translateY(-12px)}90%{transform:translateY(-4px)}100%{transform:none}}
+@keyframes unwrap-lid{to{transform:translate(36px,-150px) rotate(40deg);opacity:0}}
+@keyframes unwrap-box{to{transform:translateY(24px) scale(.7);opacity:0}}
+@keyframes unwrap-flash{0%{opacity:0;transform:scale(.25)}25%{opacity:1}100%{opacity:0;transform:scale(3)}}
+@keyframes unwrap-spark{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+@keyframes unwrap-art{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes unwrap-text{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .move-art{width:56px;height:56px;display:grid;place-items:center;background:#d9e6ea;border:2px solid #15244a}
 .move-art svg{width:44px;height:44px}
 .move-art.has-frames{width:88px}
@@ -245,5 +258,5 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 
 @media(min-width:760px){.player-layout{grid-template-columns:1.25fr 1fr;align-items:start}}
 
-@media(max-width:600px){.app-frame{max-width:none;box-shadow:none}.dev-strip{gap:6px 12px;padding:6px 10px}.pixel-run-backdrop{padding:0}.pixel-run-window{width:100%;height:100dvh;max-height:100dvh;border-width:0;outline:0;box-shadow:none}.pixel-run-body{padding:12px}.pixel-run-hero{grid-template-columns:72px 1fr;gap:12px;padding:12px}.hero-gift{width:72px;height:72px}.hero-gift svg{width:60px;height:60px}.pixel-run-hero h2{font-size:14px}.move-art{width:48px;height:48px}.move-art.has-frames{width:76px}.move-art.has-frames svg{width:72px}.pixel-run-footer{padding:10px 12px}.pixel-run-footer button{padding:10px 9px}.player-clock{font-size:36px}.player-art{height:120px}.player-art svg{height:96px}}
+@media(max-width:600px){.app-frame{max-width:none;box-shadow:none}.dev-strip{gap:6px 12px;padding:6px 10px}.pixel-run-backdrop{padding:0}.pixel-run-window{width:100%;height:100dvh;max-height:100dvh;border-width:0;outline:0;box-shadow:none}.pixel-run-body{padding:12px}.gift-stage{padding:14px 12px 16px}.gift-stage h2{font-size:14px}.gift-reveal .player-art{height:150px}.move-art{width:48px;height:48px}.move-art.has-frames{width:76px}.move-art.has-frames svg{width:72px}.pixel-run-footer{padding:10px 12px}.pixel-run-footer button{padding:10px 9px}.player-clock{font-size:36px}.player-art{height:120px}.player-art svg{height:96px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

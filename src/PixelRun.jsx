@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
 import { isWorkoutDone, movesDone } from "./progress.js";
-import { gridRects, MoveFrames } from "./MoveIllustration.jsx";
+import { gridRects, hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
 import { WorkoutOrder, WorkoutPlayer } from "./WorkoutSession.jsx";
 
 // Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. One skier descends it,
@@ -300,6 +300,7 @@ export function PixelRunWorkout({ exercises, day, progress, update, close, dismi
   const routine = exercises.slice(0, day);
   const [phase, setPhase] = useState("gift");
   const [order, setOrder] = useState(() => routine.map((move) => move.day));
+  const [unwrapped, setUnwrapped] = useState(false); // the gift unwraps once per opening
   // Exercise mode asks before leaving; the player sets this while a workout is under way.
   const confirmLeave = useRef(null);
   const closing = useRef(false); // already confirmed, so the popstate that follows mustn't ask again
@@ -308,6 +309,7 @@ export function PixelRunWorkout({ exercises, day, progress, update, close, dismi
   const orderedMoves = order.map((d) => exercises[d - 1]);
 
   function goForward(next) {
+    setUnwrapped(true);
     window.history.pushState({ sheet: day, phase: next, depth: (window.history.state?.depth || 0) + 1 }, "");
     setPhase(next);
   }
@@ -335,7 +337,7 @@ export function PixelRunWorkout({ exercises, day, progress, update, close, dismi
   return <div className="pixel-run-backdrop" onMouseDown={(event) => event.target === event.currentTarget && phase !== "run" && close()}>
     <section className="pixel-run-window" role="dialog" aria-modal="true" aria-labelledby="pixel-run-title">
       <header className="pixel-run-titlebar"><span>DAY {pad(day)} · {PHASE_TITLES[phase]}</span><button type="button" className="pixel-run-close" onClick={requestClose} aria-label="Close workout">✕</button></header>
-      {phase === "gift" && <DayGift exercises={exercises} day={day} progress={progress} start={() => goForward("order")}/>}
+      {phase === "gift" && <DayGift exercises={exercises} day={day} progress={progress} unwrap={!unwrapped} start={() => goForward("order")}/>}
       {phase === "order" && <WorkoutOrder moves={orderedMoves} day={day} setOrder={setOrder} start={() => goForward("run")}/>}
       {phase === "run" && <WorkoutPlayer moves={orderedMoves} day={day} progress={progress} update={update}
         confirmLeave={confirmLeave} close={close}/>}
@@ -343,22 +345,58 @@ export function PixelRunWorkout({ exercises, day, progress, update, close, dismi
   </div>;
 }
 
-// The unwrapped gift: the day's new move, and the button that starts the whole workout.
-function DayGift({ exercises, day, progress, start }) {
+// The closed gift in two layers, so the lid (with its bow) can fly off the box.
+function UnwrapGift({ palette }) {
+  const { box, lid, ribbon, dark } = palette;
+  return <span className="unwrap-gift">
+    <svg className="unwrap-box" viewBox="0 0 14 14" aria-hidden="true" shapeRendering="crispEdges">
+      <rect x="2" y="7" width="10" height="7" fill={dark}/><rect x="3" y="8" width="8" height="5" fill={box}/>
+      <rect x="6" y="7" width="2" height="6" fill={ribbon}/><rect x="3" y="10" width="8" height="1" fill={ribbon} opacity=".55"/>
+    </svg>
+    <svg className="unwrap-lid" viewBox="0 0 14 14" aria-hidden="true" shapeRendering="crispEdges">
+      <rect x="3" y="2" width="3" height="2" fill={ribbon}/><rect x="8" y="2" width="3" height="2" fill={ribbon}/><rect x="6" y="1" width="2" height="3" fill={ribbon}/>
+      <rect x="4" y="3" width="1" height="1" fill={dark} opacity=".35"/><rect x="9" y="3" width="1" height="1" fill={dark} opacity=".35"/>
+      <rect x="1" y="4" width="12" height="3" fill={dark}/><rect x="2" y="5" width="10" height="1" fill={lid}/><rect x="6" y="5" width="2" height="2" fill={ribbon}/>
+    </svg>
+  </span>;
+}
+
+// Where the sparks fly when the lid comes off: ten directions, snapped to a 4px grid.
+const SPARKS = Array.from({ length: 10 }, (_, i) => {
+  const angle = (i / 10) * Math.PI * 2 + 0.3, r = i % 2 ? 72 : 104;
+  return [Math.round((Math.cos(angle) * r) / 4) * 4, Math.round((Math.sin(angle) * r * 0.8) / 4) * 4];
+});
+const UNWRAP_MS = 1800; // when the last step (the name, in styles.css) has landed
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+// The day's gift: it shakes, the lid flies off, and the new move pops out as its animation.
+// It unwraps once per opening from the slope (tap to skip); coming back from the order step it's already open.
+function DayGift({ exercises, day, progress, unwrap, start }) {
   const routine = exercises.slice(0, day);
   const fresh = exercises[day - 1];
   const doneCount = movesDone(progress, day);
+  const [unwrapping, setUnwrapping] = useState(() => unwrap && !reducedMotion());
+  useEffect(() => {
+    if (!unwrapping) return undefined;
+    const id = setTimeout(() => setUnwrapping(false), UNWRAP_MS);
+    return () => clearTimeout(id);
+  }, [unwrapping]);
   return <>
       <div className="pixel-run-body">
-        <section className="pixel-run-hero">
-          <div className="hero-gift"><PixelGift palette={GIFT_PALETTES[(day - 1) % GIFT_PALETTES.length]} state="opened"/></div>
-          <div>
-            <span className="hero-kicker">{day === 1 ? "YOUR FIRST MOVE" : "NEW MOVE UNLOCKED"}</span>
-            <h2 id="pixel-run-title">{fresh.name}</h2>
-            <p className="hero-meta">{fresh.focus.toUpperCase()}</p>
-            <p className="hero-cue">{fresh.cue}</p>
+        <section className={`gift-stage ${unwrapping ? "is-unwrapping" : ""}`}>
+          <span className="hero-kicker">{day === 1 ? "YOUR FIRST MOVE" : "NEW MOVE UNLOCKED"}</span>
+          <div className="gift-reveal">
+            <div className={`player-art reveal-art ${hasMoveArt(fresh.art) ? "has-frames" : ""}`} role="img" aria-label={`How to do ${fresh.name}: ${fresh.cue}`}>
+              <PixelMoveArt day={fresh.day} art={fresh.art}/>
+            </div>
+            {unwrapping && <button type="button" className="unwrap" onClick={() => setUnwrapping(false)} aria-label="Skip the unwrapping">
+              <i className="unwrap-flash"/>
+              {SPARKS.map(([dx, dy], i) => <i key={i} className="unwrap-spark" style={{ "--dx": `${dx}px`, "--dy": `${dy}px` }}/>)}
+              <UnwrapGift palette={GIFT_PALETTES[(day - 1) % GIFT_PALETTES.length]}/>
+            </button>}
           </div>
-          <MoveFrames art={fresh.art} name={fresh.name}/>
+          <h2 id="pixel-run-title">{fresh.name}</h2>
+          <p className="hero-meta">{fresh.focus.toUpperCase()}</p>
         </section>
         <button type="button" className="pixel-cta start-workout" onClick={start}>▶ WORKOUT<small>{routine.length} {routine.length === 1 ? "MOVE" : "MOVES"} · ONE AT A TIME</small></button>
       </div>

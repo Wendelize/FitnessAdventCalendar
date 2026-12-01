@@ -20,15 +20,6 @@ function MoveFrame({ frame }) {
   return <svg viewBox={`0 0 ${FRAME_W} ${FRAME_H}`} aria-hidden="true" shapeRendering="crispEdges">{gridRects(frame.rows, MOVE_PALETTE)}</svg>;
 }
 
-// How to do a move: its frames in a row, from the start position to the end position.
-export function MoveFrames({ art, name }) {
-  const frames = MOVE_ART[art];
-  if (!frames) return null;
-  return <ol className="move-frames" aria-label={`How to do ${name}, step by step`}>
-    {frames.map((frame, i) => <li key={frame.label}><MoveFrame frame={frame}/><span>{i + 1} {frame.label}</span></li>)}
-  </ol>;
-}
-
 // A move's animated loop: every frame side by side in one SVG, stepped through by CSS (px-frames).
 function MoveLoop({ loop }) {
   const { frames, frameMs } = loop;
