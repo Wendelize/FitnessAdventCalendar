@@ -207,7 +207,7 @@ function Snowfall() {
   </div>;
 }
 
-export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, signIn, sheetOpen }) {
+export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, openFriends, friendsNote, signIn, sheetOpen }) {
   const { width, height, gifts, gates, lift, stars, windows, chimney } = pixelRunTrail;
   const scrollRef = useRef(null);
   const stageRef = useRef(null);
@@ -268,6 +268,7 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
       <div className="hud-buttons">
         <button type="button" className="hud-button" onClick={() => openDay(currentDay)}>TODAY'S<br/>GIFT ▶</button>
         <button type="button" className="hud-button hud-stats-button" onClick={openStats} aria-label={`Your stats: ${streak} day streak`}>STATS<small>STREAK {pad(streak)}</small></button>
+        {openFriends && <button type="button" className={`hud-button hud-stats-button ${friendsNote.news ? "has-news" : ""}`} onClick={openFriends} aria-label={`Friends: ${friendsNote.text.toLowerCase()}`}>FRIENDS<small>{friendsNote.text}</small></button>}
       </div>
     </header>
   </div>;

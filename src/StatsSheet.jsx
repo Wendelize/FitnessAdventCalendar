@@ -7,7 +7,9 @@ import { formatDuration } from "./progress.js";
 
 const pad = (value) => String(value).padStart(2, "0");
 
-function Account({ user, syncError }) {
+// The account block: a sign-in prompt (the stats sheet's by default), or who is signed in. The
+// friends sheet shows it too, with its own reason to sign in.
+export function Account({ user, syncError, prompt = "Sign in to keep your streak, reps and times safe, and pick them up on any device." }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   if (!accountsEnabled) return null;
@@ -18,7 +20,7 @@ function Account({ user, syncError }) {
   if (user === undefined) return <section className="stats-account"><p>CHECKING YOUR ACCOUNT…</p></section>;
   if (!user) {
     return <section className="stats-account">
-      <p>Sign in to keep your streak, reps and times safe, and pick them up on any device.</p>
+      <p>{prompt}</p>
       <button type="button" className="pixel-cta" onClick={() => run(signInWithGoogle)} disabled={busy}>SIGN IN WITH GOOGLE<small>PROGRESS FROM THIS DEVICE COMES ALONG</small></button>
       {error && <p className="stats-error" role="alert">Couldn't sign in: {error}</p>}
     </section>;

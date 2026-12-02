@@ -23,3 +23,13 @@ export const watchProgress = (uid, year, onProgress, onError) => subscribe((sdk)
 export const saveProgress = async (uid, year, progress) => (await loadClient()).saveProgress(uid, year, progress);
 export const signInWithGoogle = async () => (await loadClient()).signInWithGoogle();
 export const signOutUser = async () => (await loadClient()).signOutUser();
+
+// Friends (see friends.js for the documents).
+export const watchProfile = (uid, onProfile, onError) => subscribe((sdk) => sdk.watchProfile(uid, onProfile, onError));
+export const watchFriendRequests = (uid, onRequests, onError) => subscribe((sdk) => sdk.watchFriendRequests(uid, onRequests, onError));
+export const watchFriends = (uid, onFriends, onError) => subscribe((sdk) => sdk.watchFriends(uid, onFriends, onError));
+export const searchProfiles = async (word) => (await loadClient()).searchProfiles(word);
+export const sendFriendRequest = async (from, to) => (await loadClient()).sendFriendRequest(from, to);
+export const dropFriendRequest = async (from, to) => (await loadClient()).dropFriendRequest(from, to);
+export const acceptFriendRequest = async (from, to) => (await loadClient()).acceptFriendRequest(from, to);
+export const removeFriend = async (uid, other) => (await loadClient()).removeFriend(uid, other);

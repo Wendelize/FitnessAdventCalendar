@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { PixelRun, PixelRunWorkout } from "./PixelRun.jsx";
 import { StatsSheet } from "./StatsSheet.jsx";
+import { FriendsSheet } from "./FriendsSheet.jsx";
 import { accountsEnabled, signInWithGoogle } from "./firebase.js";
 import { useProgress } from "./useProgress.js";
+import { useFriends } from "./useFriends.js";
 import * as P from "./progress.js";
 
 // Moves you hold rather than repeat: their log is the seconds held, not reps.
@@ -59,9 +61,11 @@ function App() {
   const [activeDay, setActiveDay] = useState(null);
   const [firstOpening, setFirstOpening] = useState(false); // the active day had never been opened: unwrap its gift
   const [statsOpen, setStatsOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
   const [devOpen, setDevOpen] = useState(() => localStorage.getItem("fitness-advent-dev") !== "closed");
   const year = calendarYearFor(previewDate);
   const { user, progress, update, reset, syncError } = useProgress(year);
+  const friends = useFriends(user?.uid, year);
   const availableDays = useMemo(() => {
     if (unlockAll || previewDate.getFullYear() > year) return 24;
     if (previewDate.getFullYear() === year && previewDate.getMonth() === 11) return Math.min(24, previewDate.getDate());
@@ -69,8 +73,12 @@ function App() {
   }, [previewDate, unlockAll, year]);
   const currentDay = previewDate.getMonth() === 11 ? Math.min(24, previewDate.getDate()) : 1;
 
-  const sheetOpen = Boolean(activeDay || statsOpen);
+  const sheetOpen = Boolean(activeDay || statsOpen || friendsOpen);
   const stats = useMemo(() => P.progressStats(progress, exercises, availableDays), [progress, availableDays]);
+  // Under the FRIENDS button: who is waiting for an answer, else how many friends.
+  const friendsNote = friends.incoming.length
+    ? { text: `${friends.incoming.length} ASKING ▶`, news: true }
+    : { text: user ? `${String(friends.friends.length).padStart(2, "0")} ${friends.friends.length === 1 ? "BUDDY" : "BUDDIES"}` : "SIGN IN", news: false };
 
   useEffect(() => { localStorage.setItem("fitness-advent-dev", devOpen ? "open" : "closed"); }, [devOpen]);
   // The day is read from the clock when the app opens. An installed app brought back from the
@@ -106,6 +114,10 @@ function App() {
     window.history.pushState({ sheet: "stats", depth: 1 }, "");
     setStatsOpen(true);
   }
+  function openFriends() {
+    window.history.pushState({ sheet: "friends", depth: 1 }, "");
+    setFriendsOpen(true);
+  }
   // The open sheet, and each step inside it, is a browser history entry, so the phone's back gesture,
   // the browser's back button and Escape all step back through it. `depth` counts the sheet's entries:
   // closing goes back past all of them, and the sheet hears the popstate and dismisses itself.
@@ -115,7 +127,7 @@ function App() {
     if (depth) window.history.go(-depth);
     else dismissSheet();
   }
-  function dismissSheet() { setActiveDay(null); setStatsOpen(false); }
+  function dismissSheet() { setActiveDay(null); setStatsOpen(false); setFriendsOpen(false); }
   // Signing in straight from the slope, before anything is done: the account starts empty, or
   // brings back what was done on another device.
   function signIn() {
@@ -144,10 +156,12 @@ function App() {
       : <button type="button" className="dev-show" onClick={() => setDevOpen(true)} aria-label="Show preview controls">TEST</button>)}
     <main className="app-frame" aria-label="Fitness Advent Calendar">
       <PixelRun exercises={exercises} availableDays={availableDays} progress={progress} currentDay={currentDay} openDay={openDay}
-        streak={stats.streak} openStats={openStats} signIn={accountsEnabled && user === null ? signIn : null} sheetOpen={sheetOpen}/>
+        streak={stats.streak} openStats={openStats} openFriends={accountsEnabled ? openFriends : null} friendsNote={friendsNote}
+        signIn={accountsEnabled && user === null ? signIn : null} sheetOpen={sheetOpen}/>
     </main>
     {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} unwrap={firstOpening} progress={progress} update={update} close={closeSheet} dismiss={dismissSheet}/>}
     {statsOpen && <StatsSheet stats={stats} user={user} syncError={syncError} close={closeSheet} dismiss={dismissSheet}/>}
+    {friendsOpen && <FriendsSheet user={user} friends={friends} exercises={exercises} availableDays={availableDays} close={closeSheet} dismiss={dismissSheet}/>}
   </div>;
 }
 
