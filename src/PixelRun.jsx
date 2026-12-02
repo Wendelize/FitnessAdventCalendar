@@ -296,11 +296,11 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
 // Each step is a browser history entry (App pushes the first), so the phone's back gesture steps back.
 const PHASE_TITLES = { gift: "GIFT UNWRAPPED", order: "WORKOUT ORDER", run: "EXERCISE MODE" };
 
-export function PixelRunWorkout({ exercises, day, progress, update, close, dismiss }) {
+export function PixelRunWorkout({ exercises, day, unwrap, progress, update, close, dismiss }) {
   const routine = exercises.slice(0, day);
   const [phase, setPhase] = useState("gift");
   const [order, setOrder] = useState(() => routine.map((move) => move.day));
-  const [unwrapped, setUnwrapped] = useState(false); // the gift unwraps once per opening
+  const [unwrapped, setUnwrapped] = useState(!unwrap); // the gift unwraps only the first time its day is opened
   // Exercise mode asks before leaving; the player sets this while a workout is under way.
   const confirmLeave = useRef(null);
   const closing = useRef(false); // already confirmed, so the popstate that follows mustn't ask again
@@ -370,7 +370,8 @@ const UNWRAP_MS = 1800; // when the last step (the name, in styles.css) has land
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // The day's gift: it shakes, the lid flies off, and the new move pops out as its animation.
-// It unwraps once per opening from the slope (tap to skip); coming back from the order step it's already open.
+// It unwraps only the first time its day is opened (tap to skip); after that, and coming back from the
+// order step, it's already open.
 function DayGift({ exercises, day, progress, unwrap, start }) {
   const routine = exercises.slice(0, day);
   const fresh = exercises[day - 1];

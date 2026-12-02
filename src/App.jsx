@@ -57,6 +57,7 @@ function App() {
   const [previewDate, setPreviewDate] = useState(firstPreviewDate);
   const [unlockAll, setUnlockAll] = useState(false);
   const [activeDay, setActiveDay] = useState(null);
+  const [firstOpening, setFirstOpening] = useState(false); // the active day had never been opened: unwrap its gift
   const [statsOpen, setStatsOpen] = useState(false);
   const [devOpen, setDevOpen] = useState(() => localStorage.getItem("fitness-advent-dev") !== "closed");
   const year = calendarYearFor(previewDate);
@@ -96,6 +97,7 @@ function App() {
 
   function openDay(day) {
     if (day > availableDays) return;
+    setFirstOpening(!progress.opened.includes(day));
     update((current) => P.markOpened(current, day));
     window.history.pushState({ sheet: day, phase: "gift", depth: 1 }, "");
     setActiveDay(day);
@@ -144,7 +146,7 @@ function App() {
       <PixelRun exercises={exercises} availableDays={availableDays} progress={progress} currentDay={currentDay} openDay={openDay}
         streak={stats.streak} openStats={openStats} signIn={accountsEnabled && user === null ? signIn : null}/>
     </main>
-    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} progress={progress} update={update} close={closeSheet} dismiss={dismissSheet}/>}
+    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} unwrap={firstOpening} progress={progress} update={update} close={closeSheet} dismiss={dismissSheet}/>}
     {statsOpen && <StatsSheet stats={stats} user={user} syncError={syncError} close={closeSheet} dismiss={dismissSheet}/>}
   </div>;
 }
