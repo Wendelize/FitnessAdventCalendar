@@ -72,6 +72,17 @@ function App() {
   const stats = useMemo(() => P.progressStats(progress, exercises, availableDays), [progress, availableDays]);
 
   useEffect(() => { localStorage.setItem("fitness-advent-dev", devOpen ? "open" : "closed"); }, [devOpen]);
+  // The day is read from the clock when the app opens. An installed app brought back from the
+  // background after midnight reads it again, so the new day appears without a relaunch.
+  useEffect(() => {
+    if (SHOW_DEV_CONTROLS) return undefined;
+    const refreshDate = () => {
+      if (document.visibilityState !== "visible") return;
+      setPreviewDate((current) => (localDateValue(current) === localDateValue(new Date()) ? current : new Date()));
+    };
+    document.addEventListener("visibilitychange", refreshDate);
+    return () => document.removeEventListener("visibilitychange", refreshDate);
+  }, []);
   // A reload with a sheet open starts on the slope, but the browser keeps the sheet's history entry.
   // Clear it, or the next sheet's back step would land on it and stay open.
   useEffect(() => { if (window.history.state?.sheet) window.history.replaceState(null, ""); }, []);
