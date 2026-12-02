@@ -6,7 +6,7 @@ import { hasMoveArt, PixelMoveArt, PixelSprite } from "./MoveIllustration.jsx";
 import { Santa } from "./Santa.jsx";
 import { WorkoutOrder, WorkoutPlayer } from "./WorkoutSession.jsx";
 
-// Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. One skier descends it,
+// Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. Santa skis down it,
 // one gift per day waits on the trail, and a gift opens a near-full-window workout popup.
 // Everything inside .pixel-run-world is laid out in image pixels; the world is scaled to fit.
 
@@ -36,17 +36,6 @@ export function PixelGift({ palette, state = "closed" }) {
     </>}
     {state === "done" && <><rect x="1" y="0" width="1" height="3" fill="#ffd54a"/><rect x="0" y="1" width="3" height="1" fill="#ffd54a"/></>}
     {state === "locked" && <rect x="1" y="3" width="12" height="2" fill="#f4fbff"/>}
-  </svg>;
-}
-
-export function PixelSkier() {
-  return <svg viewBox="0 0 12 14" aria-hidden="true" shapeRendering="crispEdges">
-    <rect x="7" y="0" width="2" height="1" fill="#fff8e6"/><rect x="3" y="1" width="5" height="2" fill="#1c2b4b"/>
-    <rect x="4" y="3" width="4" height="2" fill="#f3be9b"/>
-    <rect x="3" y="5" width="6" height="4" fill="#d9333e"/><rect x="1" y="6" width="2" height="1" fill="#d9333e"/><rect x="9" y="6" width="2" height="1" fill="#d9333e"/>
-    <rect x="3" y="9" width="2" height="3" fill="#1c2b4b"/><rect x="6" y="9" width="2" height="3" fill="#1c2b4b"/>
-    <rect x="1" y="7" width="1" height="5" fill="#3b4254"/><rect x="10" y="7" width="1" height="5" fill="#3b4254"/>
-    <rect x="0" y="12" width="8" height="1" fill="#3f82d8"/><rect x="3" y="13" width="8" height="1" fill="#3f82d8"/>
   </svg>;
 }
 
@@ -219,10 +208,10 @@ function Snowfall() {
 }
 
 export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, signIn, sheetOpen }) {
-  const { width, height, gifts, skier, gates, lift, stars, windows, chimney } = pixelRunTrail;
+  const { width, height, gifts, gates, lift, stars, windows, chimney } = pixelRunTrail;
   const scrollRef = useRef(null);
   const stageRef = useRef(null);
-  const rider = skier[Math.min(23, Math.max(0, currentDay - 1))];
+  const todayGift = gifts[Math.min(23, Math.max(0, currentDay - 1))];
   const santa = santaSpot(progress, currentDay);
   const todayMoves = exercises.slice(0, currentDay);
   const minutes = todayMoves.reduce((sum, move) => sum + move.minutes, 0);
@@ -243,8 +232,8 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
     const scroller = scrollRef.current;
     if (!scroller) return;
     const scale = scroller.clientWidth / width;
-    scroller.scrollTo({ top: Math.max(0, rider.y * scale - scroller.clientHeight * 0.42), behavior: "smooth" });
-  }, [rider.y, width]);
+    scroller.scrollTo({ top: Math.max(0, todayGift.y * scale - scroller.clientHeight * 0.45), behavior: "smooth" });
+  }, [todayGift.y, width]);
 
   return <div className="pixel-run-screen">
     <div className="pixel-run-scroll" ref={scrollRef}>
@@ -262,7 +251,6 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
               <span className={`gift-num ${day === currentDay ? "today" : ""}`}>{pad(day)}{day === currentDay && " · TODAY"}</span>
             </button>;
           })}
-          <div className={`pixel-run-rider face-${rider.dir}`} style={{ left: rider.x, top: rider.y }} aria-hidden="true"><PixelSkier/></div>
           <Santa day={santa.day} crashed={santa.crashed} paused={sheetOpen}/>
           <div className="pixel-run-sign" style={{ left: 111, top: 1224 }} aria-hidden="true">BASE LODGE<b>DAY 24</b></div>
         </div>

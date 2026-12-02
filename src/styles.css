@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap');
 
-/* Pixel Ski Run: the illustrated slope is the calendar. Scroll it, find the skier, unwrap the day's gift. */
+/* Pixel Ski Run: the illustrated slope is the calendar. Scroll it, find Santa, unwrap the day's gift. */
 :root{color-scheme:dark;font-family:"Silkscreen","VT323",monospace;color:#fff6d6;background:#0f1a36;font-synthesis:none;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
 body{margin:0;min-width:320px;min-height:100vh;background:#0f1a36}
@@ -78,9 +78,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .pixel-run-gift.is-current{z-index:5;animation:gift-bob 1s steps(2,end) infinite}
 @keyframes gift-bob{from{transform:translate(-50%,-84%)}to{transform:translate(-50%,-96%)}}
 .gift-num.today{background:#ffd96a;color:#1a2440;border-color:#1a2440}
-.pixel-run-rider{position:absolute;z-index:6;width:24px;transform:translate(-50%,-90%);pointer-events:none}
-.pixel-run-rider svg{display:block;width:24px;height:28px}
-.pixel-run-rider.face-left svg{transform:scaleX(-1)}
 .pixel-run-sign{position:absolute;z-index:2;transform:translate(-50%,-100%);display:grid;gap:2px;padding:4px 6px 3px;background:#7a4a2d;border:2px solid #f6ebc9;box-shadow:2px 2px 0 #1a2440;color:#ffe9b0;font:700 6px/1 "Silkscreen",monospace;letter-spacing:.4px;text-align:center;white-space:nowrap}
 .pixel-run-sign b{color:#fff;font-size:7px}
 .pixel-run-sign:after{content:"";position:absolute;left:calc(50% - 2px);top:100%;width:4px;height:9px;background:#5a341e}
