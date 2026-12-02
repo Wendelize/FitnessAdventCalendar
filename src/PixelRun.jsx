@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
 import { isWorkoutDone, movesDone } from "./progress.js";
-import { gridRects, hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
+import { hasMoveArt, PixelMoveArt, PixelSprite } from "./MoveIllustration.jsx";
 import { WorkoutOrder, WorkoutPlayer } from "./WorkoutSession.jsx";
 
 // Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. One skier descends it,
@@ -187,15 +187,6 @@ const cabinSprite = (body) => ({
   ]],
 });
 const CABIN_COLORS = ["#c42a3a", "#3a86c8", "#7a2a3a", "#3a86c8", "#c42a3a"];
-
-function PixelSprite({ sprite, className = "", style }) {
-  const { frames, palette } = sprite;
-  const h = frames[0].length, w = frames[0][0].length;
-  const rects = frames.flatMap((rows, f) => gridRects(rows, palette, f * w, `${f}-`));
-  return <span className={`px-sprite ${className}`} style={{ width: w, height: h, ...style }} aria-hidden="true">
-    <svg viewBox={`0 0 ${w * frames.length} ${h}`} width={w * frames.length} height={h} shapeRendering="crispEdges" style={{ "--frames": frames.length }}>{rects}</svg>
-  </span>;
-}
 
 // One closed loop for the cabins: up the lower cable, across the top pylon, down the upper cable,
 // and back to the start below the left edge of the picture.

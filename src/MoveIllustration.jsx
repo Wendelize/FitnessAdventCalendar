@@ -16,6 +16,17 @@ export function gridRects(rows, palette, offsetX = 0, keyPrefix = "") {
   return rects;
 }
 
+// A sprite from character grids: its frames side by side in one SVG, the wrapper showing one at a
+// time (CSS steps through them, see .px-sprite). `scale` is screen pixels per sprite pixel.
+export function PixelSprite({ sprite, className = "", style, scale = 1 }) {
+  const { frames, palette } = sprite;
+  const h = frames[0].length, w = frames[0][0].length;
+  const rects = frames.flatMap((rows, f) => gridRects(rows, palette, f * w, `${f}-`));
+  return <span className={`px-sprite ${className}`} style={{ width: w * scale, height: h * scale, ...style }} aria-hidden="true">
+    <svg viewBox={`0 0 ${w * frames.length} ${h}`} width={w * frames.length * scale} height={h * scale} shapeRendering="crispEdges" style={{ "--frames": frames.length }}>{rects}</svg>
+  </span>;
+}
+
 function MoveFrame({ frame }) {
   return <svg viewBox={`0 0 ${FRAME_W} ${FRAME_H}`} aria-hidden="true" shapeRendering="crispEdges">{gridRects(frame.rows, MOVE_PALETTE)}</svg>;
 }
