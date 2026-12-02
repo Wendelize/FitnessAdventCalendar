@@ -144,7 +144,7 @@ function App() {
       : <button type="button" className="dev-show" onClick={() => setDevOpen(true)} aria-label="Show preview controls">TEST</button>)}
     <main className="app-frame" aria-label="Fitness Advent Calendar">
       <PixelRun exercises={exercises} availableDays={availableDays} progress={progress} currentDay={currentDay} openDay={openDay}
-        streak={stats.streak} openStats={openStats} signIn={accountsEnabled && user === null ? signIn : null}/>
+        streak={stats.streak} openStats={openStats} signIn={accountsEnabled && user === null ? signIn : null} sheetOpen={sheetOpen}/>
     </main>
     {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} unwrap={firstOpening} progress={progress} update={update} close={closeSheet} dismiss={dismissSheet}/>}
     {statsOpen && <StatsSheet stats={stats} user={user} syncError={syncError} close={closeSheet} dismiss={dismissSheet}/>}

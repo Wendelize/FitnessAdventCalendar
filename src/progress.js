@@ -71,6 +71,15 @@ export const isWorkoutDone = (progress, day) => movesDone(progress, day) >= day;
 export const moveLog = (progress, day, moveDay) => workoutOf(progress, day).moves[moveDay] || null;
 export const workoutSeconds = (progress, day) => workoutOf(progress, day).seconds ?? null;
 
+// Where Santa is on the slope. Today's workout finished, he has skied on to tomorrow's gift (past
+// day 24, to the lodge). Yesterday's missed, he lies head-first in the snow by yesterday's gift
+// until today's is done. Otherwise he waits by today's gift.
+export function santaSpot(progress, currentDay) {
+  if (isWorkoutDone(progress, currentDay)) return { day: currentDay + 1, crashed: false };
+  if (currentDay > 1 && !isWorkoutDone(progress, currentDay - 1)) return { day: currentDay - 1, crashed: true };
+  return { day: currentDay, crashed: false };
+}
+
 export function markOpened(progress, day) {
   return progress.opened.includes(day) ? progress : { ...progress, opened: [...progress.opened, day] };
 }

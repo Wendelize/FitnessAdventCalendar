@@ -53,6 +53,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .px-rabbit svg{animation:px-hop-frames 7s step-end infinite}
 @keyframes px-hop{0%,56%{transform:translate(0,0) scaleX(1)}60%{transform:translate(5px,-5px) scaleX(1)}64%,76%{transform:translate(10px,0) scaleX(1)}76.1%,84%{transform:translate(10px,0) scaleX(-1)}88%{transform:translate(5px,-5px) scaleX(-1)}92%,100%{transform:translate(0,0) scaleX(-1)}}
 @keyframes px-hop-frames{0%,56%{transform:translateX(0)}56.1%,64%{transform:translateX(-50%)}64.1%,84%{transform:translateX(0)}84.1%,92%{transform:translateX(-50%)}92.1%,100%{transform:translateX(0)}}
+/* Santa: waiting by the gift (a wave now and then), skiing down to the next one, or head-first in the snow */
+.px-santa{z-index:2;transform:translate(-50%,-92%)}
+.px-santa.face-left{transform:translate(-50%,-92%) scaleX(-1)}
+.px-santa.is-idle svg{animation:px-santa-wave 5s step-end infinite}
+@keyframes px-santa-wave{0%,70%{transform:translateX(0)}70.1%,78%{transform:translateX(-50%)}78.1%,86%{transform:translateX(0)}86.1%,94%{transform:translateX(-50%)}94.1%,100%{transform:translateX(0)}}
+.px-santa.is-ski svg{--fdur:.3s}
+.px-santa.is-crashed svg{--fdur:1.4s}
 .px-smoke{position:absolute;width:3px;height:3px;background:#f3f5f8;opacity:0;animation:px-smoke 3.9s steps(10) infinite}
 @keyframes px-smoke{0%{transform:translate(0,0);opacity:.95;width:3px;height:3px}100%{transform:translate(14px,-34px);opacity:0;width:7px;height:7px}}
 .px-window{position:absolute;background:#ff9a2e;mix-blend-mode:multiply;opacity:.18;animation:px-glow 2s ease-in-out infinite alternate}

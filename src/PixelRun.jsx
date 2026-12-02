@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
-import { isWorkoutDone, movesDone } from "./progress.js";
+import { isWorkoutDone, movesDone, santaSpot } from "./progress.js";
 import { hasMoveArt, PixelMoveArt, PixelSprite } from "./MoveIllustration.jsx";
+import { Santa } from "./Santa.jsx";
 import { WorkoutOrder, WorkoutPlayer } from "./WorkoutSession.jsx";
 
 // Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. One skier descends it,
@@ -217,11 +218,12 @@ function Snowfall() {
   </div>;
 }
 
-export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, signIn }) {
+export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, signIn, sheetOpen }) {
   const { width, height, gifts, skier, gates, lift, stars, windows, chimney } = pixelRunTrail;
   const scrollRef = useRef(null);
   const stageRef = useRef(null);
   const rider = skier[Math.min(23, Math.max(0, currentDay - 1))];
+  const santa = santaSpot(progress, currentDay);
   const todayMoves = exercises.slice(0, currentDay);
   const minutes = todayMoves.reduce((sum, move) => sum + move.minutes, 0);
   const doneToday = movesDone(progress, currentDay);
@@ -261,6 +263,7 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
             </button>;
           })}
           <div className={`pixel-run-rider face-${rider.dir}`} style={{ left: rider.x, top: rider.y }} aria-hidden="true"><PixelSkier/></div>
+          <Santa day={santa.day} crashed={santa.crashed} paused={sheetOpen}/>
           <div className="pixel-run-sign" style={{ left: 111, top: 1224 }} aria-hidden="true">BASE LODGE<b>DAY 24</b></div>
         </div>
       </div>
