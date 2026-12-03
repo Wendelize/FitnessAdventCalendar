@@ -32,10 +32,11 @@ function MoveFrame({ frame }) {
 }
 
 // A move's animated loop: every frame side by side in one SVG, stepped through by CSS (px-frames).
-function MoveLoop({ loop }) {
+// Mirrored, the figure faces the other way: the same move on the other side.
+function MoveLoop({ loop, mirror }) {
   const { frames, frameMs } = loop;
   const rects = frames.flatMap((rows, f) => gridRects(rows, MOVE_PALETTE, f * FRAME_W, `${f}-`));
-  return <span className="move-loop" aria-hidden="true">
+  return <span className={`move-loop ${mirror ? "is-mirrored" : ""}`} aria-hidden="true">
     <svg viewBox={`0 0 ${FRAME_W * frames.length} ${FRAME_H}`} shapeRendering="crispEdges"
       style={{ width: `${frames.length * 100}%`, "--frames": frames.length, "--fdur": `${(frames.length * frameMs) / 1000}s` }}>{rects}</svg>
   </span>;
@@ -44,8 +45,8 @@ function MoveLoop({ loop }) {
 export function hasMoveArt(art) { return Boolean(MOVE_LOOPS[art] || MOVE_ART[art]); }
 
 // The move's picture: its animated loop, else its first frame, else a generic figure in one of three poses.
-export function PixelMoveArt({ day, art }) {
-  if (MOVE_LOOPS[art]) return <MoveLoop loop={MOVE_LOOPS[art]}/>;
+export function PixelMoveArt({ day, art, mirror = false }) {
+  if (MOVE_LOOPS[art]) return <MoveLoop loop={MOVE_LOOPS[art]} mirror={mirror}/>;
   const frames = MOVE_ART[art];
   if (frames) return <MoveFrame frame={frames[0]}/>;
   const pose = day % 3;

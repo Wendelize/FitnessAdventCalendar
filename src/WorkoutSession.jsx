@@ -8,6 +8,7 @@ import { finishWorkout, isMoveDone, markMoveDone, moveLog, movesDone, setReps } 
 
 const REST_MS = 20000;
 const COUNTDOWN_MS = 10000;
+const SWITCH_MS = 5000; // time to change sides on a one-side-at-a-time move
 const pad = (value) => String(value).padStart(2, "0");
 const clock = (seconds) => `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 const elapsed = (ms) => clock(Math.floor(ms / 1000));
@@ -206,16 +207,22 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   // The workout opens on a countdown to the first move: a rest, but one that doesn't count as workout time.
   const [starting, setStarting] = useState(true);
   const [resting, setResting] = useState(true);
-  // ms on the current move, ms in all, ms of rest left, and how long this rest was (for its bar).
-  const [time, setTime] = useState({ move: 0, total: 0, rest: COUNTDOWN_MS, restLength: COUNTDOWN_MS });
+  // ms on the current move (on a one-side move: the side being done), ms in all, ms of rest left and
+  // how long this rest was (for its bar), and ms the first side took, once switched.
+  const [time, setTime] = useState({ move: 0, total: 0, rest: COUNTDOWN_MS, restLength: COUNTDOWN_MS, firstSide: 0 });
   const [moveTimes, setMoveTimes] = useState({}); // day -> ms spent on it
   const [paused, setPaused] = useState(false);
   const [finished, setFinished] = useState(false);
   const [sound, setSound] = useState(readSound);
+  // A one-side-at-a-time move is done right side first, then left: 0 on the first side, 1 during the
+  // short countdown to change over (no rest, the clock restarts for the second side), 2 on the second.
+  const [sideStage, setSideStage] = useState(0);
   useWakeLock(!finished);
 
   const move = moves[index];
   const next = moves[index + 1];
+  const secondSide = sideStage > 0, switching = sideStage === 1;
+  const sideName = move.sides ? `${secondSide ? "LEFT" : "RIGHT"} ${move.sides.toUpperCase()}` : null;
   // A rest (not the opening countdown) always follows finishing the move before it: its reps can be logged now.
   const justDone = resting && !starting ? moves[index - 1] : null;
   const restSeconds = Math.max(0, Math.ceil(time.rest / 1000));
@@ -223,27 +230,32 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   const doneCount = moves.filter((m) => isDone(m.day)).length;
 
   // The clocks run on real elapsed time, so a throttled background tab or a locked phone keeps counting.
+  // A rest or the side-switch countdown counts down; a move counts up.
   useEffect(() => {
     if (paused || finished) return undefined;
     let last = performance.now();
     const id = setInterval(() => {
       const now = performance.now(), dt = now - last;
       last = now;
-      setTime((t) => (resting ? { ...t, total: starting ? t.total : t.total + dt, rest: t.rest - dt } : { ...t, total: t.total + dt, move: t.move + dt }));
+      setTime((t) => (resting || switching
+        ? { ...t, total: starting ? t.total : t.total + dt, rest: t.rest - dt }
+        : { ...t, total: t.total + dt, move: t.move + dt }));
     }, 200);
     return () => clearInterval(id);
-  }, [paused, finished, resting, starting]);
+  }, [paused, finished, resting, starting, switching]);
 
-  // Leave the current move, keeping its time, and go to another one (picking up its earlier time, if any).
+  // Leave the current move, keeping its time (both sides of a one-side move), and go to another one
+  // (picking up its earlier time, if any).
   function goTo(target, { rest = false } = {}) {
-    const kept = { ...moveTimes, [move.day]: time.move };
+    const kept = { ...moveTimes, [move.day]: time.move + time.firstSide };
     setMoveTimes(kept);
     if (target >= moves.length) { finish(kept); return; }
     const to = Math.max(0, target);
     setIndex(to);
     setStarting(false);
     setResting(rest);
-    setTime((t) => ({ ...t, move: kept[moves[to].day] || 0, rest: REST_MS, restLength: REST_MS }));
+    setSideStage(0);
+    setTime((t) => ({ ...t, move: kept[moves[to].day] || 0, rest: REST_MS, restLength: REST_MS, firstSide: 0 }));
   }
   // The end of the workout: its time, and each move's, go into the day's log (if any move got done).
   function finish(kept) {
@@ -251,25 +263,33 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
     update((p) => (movesDone(p, day) ? finishWorkout(p, day, Math.max(1, Math.round(time.total / 1000)), moveSeconds) : p));
     setFinished(true);
   }
+  // The big button: on a one-side move it first starts the change of sides (the first side's time is
+  // set aside and the clock restarts for the second), then finishes.
   function completeMove() {
+    if (move.sides && !secondSide) {
+      setSideStage(1);
+      setTime((t) => ({ ...t, firstSide: t.move, move: 0, rest: SWITCH_MS, restLength: SWITCH_MS }));
+      return;
+    }
     update((p) => markMoveDone(p, day, move.day, today));
     goTo(index + 1, { rest: true });
   }
   function endRest() {
     setStarting(false);
     setResting(false);
+    if (switching) setSideStage(2);
     setTime((t) => ({ ...t, rest: 0 }));
   }
 
-  // Rest (or the opening countdown) is over: the next move starts by itself.
+  // Rest (the opening countdown, or the side switch) is over: the move starts by itself.
   useEffect(() => {
-    if (!resting || finished || time.rest > 0) return;
+    if (!(resting || switching) || finished || time.rest > 0) return;
     if (sound) beep("go");
     endRest();
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (sound && resting && !paused && restSeconds > 0 && restSeconds <= 3) beep("tick");
+    if (sound && (resting || switching) && !paused && restSeconds > 0 && restSeconds <= 3) beep("tick");
   }, [restSeconds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Leaving mid-workout (back gesture, Escape, or the close button) asks first.
@@ -342,8 +362,8 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
             <span className="move-number">{starting ? "FIRST UP · " : resting ? "UP NEXT · " : ""}MOVE {index + 1} / {moves.length}{move.day === day && <i>NEW</i>}</span>
             <button type="button" className="player-sound" aria-pressed={sound} onClick={toggleSound}>{sound ? "♪ SOUND ON" : "♪ SOUND OFF"}</button>
           </div>
-          <div className={`player-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
-          <h2 id="pixel-run-title">{move.name}</h2>
+          <div className={`player-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art} mirror={secondSide}/></div>
+          <h2 id="pixel-run-title">{move.name}{sideName && !resting && <i className="player-side">{sideName}</i>}</h2>
           <p className="player-meta">{move.focus.toUpperCase()}</p>
           <p className="player-cue">{move.cue}</p>
         </section>
@@ -365,10 +385,23 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
               <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
             </dl>
           </section>
-          : <section className="player-timer" aria-label="Timers">
-            <span className="player-label">{paused ? "PAUSED" : "THIS MOVE"}</span>
-            <div className="player-clock" role="timer" aria-label={`${Math.floor(time.move / 1000)} seconds on ${move.name}`}>{elapsed(time.move)}</div>
-            <button type="button" className="pixel-cta player-go" onClick={completeMove}>✓ DONE</button>
+          : switching
+            ? <section className="player-timer" aria-label="Change sides">
+              <span className="player-label">{paused ? "PAUSED" : `SWITCH TO YOUR ${sideName}`}</span>
+              <div className="player-clock" role="timer" aria-label={`${restSeconds} seconds to change sides`}>{clock(restSeconds)}</div>
+              <em className="player-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, (time.rest / time.restLength) * 100)}%` }}/></em>
+              <button type="button" className="pixel-cta player-go" onClick={endRest}>READY ▶</button>
+              <dl className="player-totals">
+                <div><dt>{move.sides === "leg" ? "RIGHT LEG" : "RIGHT SIDE"}</dt><dd>{elapsed(time.firstSide)}</dd></div>
+                <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
+              </dl>
+            </section>
+            : <section className="player-timer" aria-label="Timers">
+            <span className="player-label">{paused ? "PAUSED" : secondSide ? `THIS ${move.sides.toUpperCase()}` : "THIS MOVE"}</span>
+            <div className="player-clock" role="timer" aria-label={`${Math.floor(time.move / 1000)} seconds on ${move.name}${sideName ? `, ${sideName.toLowerCase()}` : ""}`}>{elapsed(time.move)}</div>
+            <button type="button" className="pixel-cta player-go" onClick={completeMove}>
+              {move.sides && !secondSide ? `SWITCH ${move.sides.toUpperCase()} ▶` : "✓ DONE"}
+            </button>
             <dl className="player-totals">
               <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
               <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
