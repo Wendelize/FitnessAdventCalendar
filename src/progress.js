@@ -1,10 +1,11 @@
 // A December's progress, one record per calendar year:
 //   { opened: [day, ...],
-//     workouts: { [day]: { moves: { [moveDay]: { reps, seconds } }, seconds } } }
+//     workouts: { [day]: { moves: { [moveDay]: { reps, seconds } }, seconds, on } } }
 // A workout is a day's whole routine (moves 1..day), done in exercise mode. A move ticked done
 // carries the reps the person logged (null until they do) and the time they spent on it; the
-// workout's seconds is the total time of its last finished run, pauses left out. Updates return
-// a new object.
+// workout's seconds is the total time of its last finished run, pauses left out. `on` is the
+// calendar day its moves were last ticked on: a workout caught up after its own day counts in the
+// stats, but not in the streak. Updates return a new object.
 
 export const emptyProgress = () => ({ opened: [], workouts: {} });
 
@@ -70,13 +71,15 @@ export const movesDone = (progress, day) => Object.keys(workoutOf(progress, day)
 export const isWorkoutDone = (progress, day) => movesDone(progress, day) >= day;
 export const moveLog = (progress, day, moveDay) => workoutOf(progress, day).moves[moveDay] || null;
 export const workoutSeconds = (progress, day) => workoutOf(progress, day).seconds ?? null;
+// Done on its own day. A workout from before `on` was tracked is taken as done on time.
+export const isOnTime = (progress, day) => isWorkoutDone(progress, day) && (workoutOf(progress, day).on ?? day) <= day;
 
 // Where Santa is on the slope. Today's workout finished, he has skied on to tomorrow's gift (past
-// day 24, to the lodge). Yesterday's missed, he lies head-first in the snow by yesterday's gift
-// until today's is done. Otherwise he waits by today's gift.
+// day 24, to the lodge). Yesterday's missed (or only caught up later), he lies head-first in the
+// snow by yesterday's gift until today's is done. Otherwise he waits by today's gift.
 export function santaSpot(progress, currentDay) {
   if (isWorkoutDone(progress, currentDay)) return { day: currentDay + 1, crashed: false };
-  if (currentDay > 1 && !isWorkoutDone(progress, currentDay - 1)) return { day: currentDay - 1, crashed: true };
+  if (currentDay > 1 && !isOnTime(progress, currentDay - 1)) return { day: currentDay - 1, crashed: true };
   return { day: currentDay, crashed: false };
 }
 
@@ -93,11 +96,12 @@ function lastReps(progress, day, moveDay) {
   return null;
 }
 
-// A move ticked done in exercise mode. Doing it again keeps the reps already logged that day.
-export function markMoveDone(progress, day, moveDay) {
+// A move ticked done in exercise mode, on calendar day `today`. Doing it again keeps the reps
+// already logged that day.
+export function markMoveDone(progress, day, moveDay, today = day) {
   const workout = workoutOf(progress, day);
   if (workout.moves[moveDay]) return progress;
-  return withWorkout(progress, day, { ...workout, moves: { ...workout.moves, [moveDay]: { reps: lastReps(progress, day, moveDay) } } });
+  return withWorkout(progress, day, { ...workout, on: today, moves: { ...workout.moves, [moveDay]: { reps: lastReps(progress, day, moveDay) } } });
 }
 
 export function setReps(progress, day, moveDay, reps) {
@@ -120,15 +124,17 @@ export function formatDuration(seconds) {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-// The numbers for the stats sheet. The streak counts finished workouts on consecutive days, back
-// from the latest unlocked day (or the day before it, while today's is still to do). Per move: the
-// reps logged (seconds held, for holds) and the days it was done.
+// The numbers for the stats sheet. The streak counts consecutive days done on time, back from the
+// latest unlocked day (or the day before it, while today's is still to do). Workouts done counts
+// every finished routine, late ones too. Per move: the reps logged (seconds held, for holds) and the
+// days it was done.
 export function progressStats(progress, exercises, latestDay) {
   const finished = new Set(exercises.map((move) => move.day).filter((day) => isWorkoutDone(progress, day)));
+  const kept = new Set(exercises.map((move) => move.day).filter((day) => isOnTime(progress, day)));
   let streak = 0;
-  for (let day = finished.has(latestDay) ? latestDay : latestDay - 1; finished.has(day); day -= 1) streak += 1;
+  for (let day = kept.has(latestDay) ? latestDay : latestDay - 1; kept.has(day); day -= 1) streak += 1;
   let best = 0, run = 0;
-  exercises.forEach(({ day }) => { run = finished.has(day) ? run + 1 : 0; best = Math.max(best, run); });
+  exercises.forEach(({ day }) => { run = kept.has(day) ? run + 1 : 0; best = Math.max(best, run); });
   const times = exercises.map(({ day }) => ({ day, seconds: workoutSeconds(progress, day) })).filter((time) => time.seconds);
   const moves = exercises.map((move) => {
     let total = 0, days = 0;

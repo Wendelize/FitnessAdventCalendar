@@ -279,7 +279,8 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
 // Each step is a browser history entry (App pushes the first), so the phone's back gesture steps back.
 const PHASE_TITLES = { gift: "GIFT UNWRAPPED", order: "WORKOUT ORDER", run: "EXERCISE MODE" };
 
-export function PixelRunWorkout({ exercises, day, unwrap, progress, update, close, dismiss }) {
+// `today` is the calendar day it's opened on.
+export function PixelRunWorkout({ exercises, day, today = day, unwrap, progress, update, close, dismiss }) {
   const routine = exercises.slice(0, day);
   const [phase, setPhase] = useState("gift");
   const [order, setOrder] = useState(() => routine.map((move) => move.day));
@@ -322,7 +323,7 @@ export function PixelRunWorkout({ exercises, day, unwrap, progress, update, clos
       <header className="pixel-run-titlebar"><span>DAY {pad(day)} · {PHASE_TITLES[phase]}</span><button type="button" className="pixel-run-close" onClick={requestClose} aria-label="Close workout">✕</button></header>
       {phase === "gift" && <DayGift exercises={exercises} day={day} progress={progress} unwrap={!unwrapped} start={() => goForward("order")}/>}
       {phase === "order" && <WorkoutOrder moves={orderedMoves} day={day} setOrder={setOrder} start={() => goForward("run")}/>}
-      {phase === "run" && <WorkoutPlayer moves={orderedMoves} day={day} progress={progress} update={update}
+      {phase === "run" && <WorkoutPlayer moves={orderedMoves} day={day} today={today} progress={progress} update={update}
         confirmLeave={confirmLeave} close={close}/>}
     </section>
   </div>;

@@ -159,7 +159,7 @@ function App() {
         streak={stats.streak} openStats={openStats} openFriends={accountsEnabled ? openFriends : null} friendsNote={friendsNote}
         signIn={accountsEnabled && user === null ? signIn : null} sheetOpen={sheetOpen}/>
     </main>
-    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} unwrap={firstOpening} progress={progress} update={update} close={closeSheet} dismiss={dismissSheet}/>}
+    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} today={currentDay} unwrap={firstOpening} progress={progress} update={update} close={closeSheet} dismiss={dismissSheet}/>}
     {statsOpen && <StatsSheet stats={stats} user={user} syncError={syncError} close={closeSheet} dismiss={dismissSheet}/>}
     {friendsOpen && <FriendsSheet user={user} friends={friends} exercises={exercises} availableDays={availableDays} close={closeSheet} dismiss={dismissSheet}/>}
   </div>;

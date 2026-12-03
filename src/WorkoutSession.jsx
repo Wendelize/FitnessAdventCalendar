@@ -198,7 +198,10 @@ function useWakeLock(active) {
   }, [active]);
 }
 
-export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, close }) {
+// `today` is the calendar day this is happening on: a day's routine done after its own day is
+// caught up (it counts in the stats), but doesn't keep the streak.
+export function WorkoutPlayer({ moves, day, today = day, progress, update, confirmLeave, close }) {
+  const late = day < today;
   const [index, setIndex] = useState(0);
   // The workout opens on a countdown to the first move: a rest, but one that doesn't count as workout time.
   const [starting, setStarting] = useState(true);
@@ -249,7 +252,7 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
     setFinished(true);
   }
   function completeMove() {
-    update((p) => markMoveDone(p, day, move.day));
+    update((p) => markMoveDone(p, day, move.day, today));
     goTo(index + 1, { rest: true });
   }
   function endRest() {
@@ -297,12 +300,13 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
     return <>
       <div className="pixel-run-body player-body">
         <section className="player-finish">
-          <span className="hero-kicker">✦ DAY {pad(day)} COMPLETE ✦</span>
+          <span className="hero-kicker">✦ DAY {pad(day)} {late ? "CAUGHT UP" : "COMPLETE"} ✦</span>
           <h2 id="pixel-run-title">Workout done!</h2>
           <dl className="player-totals">
             <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
             <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
           </dl>
+          {late && doneCount > 0 && <p className="finish-note">Caught up after its day: it counts in your stats, but not in your streak.</p>}
           {doneCount > 0 && <p className="finish-note">How many reps did you do? Log them below, they add up in your stats.</p>}
         </section>
         <ol className="order-list finish-list">
