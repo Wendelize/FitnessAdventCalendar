@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
-import { isWorkoutDone, movesDone, santaSpot } from "./progress.js";
+import { isRescued, isWorkoutDone, movesDone, santaSpot } from "./progress.js";
 import { hasMoveArt, PixelMoveArt, PixelSprite } from "./MoveIllustration.jsx";
 import { Santa } from "./Santa.jsx";
+import { MidnightCountdown } from "./RescueSheet.jsx";
 import { WorkoutOrder, WorkoutPlayer } from "./WorkoutSession.jsx";
 
 // Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. Santa skis down it,
@@ -207,7 +208,7 @@ function Snowfall() {
   </div>;
 }
 
-export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, openFriends, friendsNote, signIn, sheetOpen }) {
+export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, openFriends, friendsNote, rescue, openRescue, signIn, sheetOpen }) {
   const { width, height, gifts, gates, lift, stars, windows, chimney } = pixelRunTrail;
   const scrollRef = useRef(null);
   const stageRef = useRef(null);
@@ -216,7 +217,8 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
   const todayMoves = exercises.slice(0, currentDay);
   const minutes = todayMoves.reduce((sum, move) => sum + move.minutes, 0);
   const doneToday = movesDone(progress, currentDay);
-  const giftState = (day) => (isWorkoutDone(progress, day) ? "done" : progress.opened.includes(day) ? "opened" : day <= availableDays ? "closed" : "locked");
+  // A rescued day's gift looks done (its workout wasn't, but the day counts); its tag says so.
+  const giftState = (day) => (isWorkoutDone(progress, day) ? "done" : isRescued(progress, day) ? "rescued" : progress.opened.includes(day) ? "opened" : day <= availableDays ? "closed" : "locked");
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -244,11 +246,11 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
           {gifts.map((gift, index) => {
             const { day } = gift;
             const available = day <= availableDays, state = giftState(day);
-            const label = `Day ${day}, ${{ done: "completed", opened: "opened", closed: "open workout", locked: "locked" }[state]}`;
+            const label = `Day ${day}, ${{ done: "completed", rescued: "streak rescued", opened: "opened", closed: "open workout", locked: "locked" }[state]}`;
             return <button key={day} type="button" disabled={!available} onClick={() => openDay(day)} aria-label={label}
               className={`pixel-run-gift ${state} ${day === currentDay ? "is-current" : ""}`} style={{ left: gift.x, top: gift.y }}>
-              <PixelGift palette={GIFT_PALETTES[index % GIFT_PALETTES.length]} state={state}/>
-              <span className={`gift-num ${day === currentDay ? "today" : ""}`}>{pad(day)}{day === currentDay && " · TODAY"}</span>
+              <PixelGift palette={GIFT_PALETTES[index % GIFT_PALETTES.length]} state={state === "rescued" ? "done" : state}/>
+              <span className={`gift-num ${day === currentDay ? "today" : ""}`}>{pad(day)}{day === currentDay ? " · TODAY" : state === "rescued" ? " · RESCUED" : ""}</span>
             </button>;
           })}
           <Santa day={santa.day} crashed={santa.crashed} paused={sheetOpen}/>
@@ -262,7 +264,10 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
         <b className="hud-day">DAY {pad(currentDay)}</b>
         <span className="hud-kicker">✦ WINTER QUEST ✦</span>
         <span className="hud-stats">{currentDay} {currentDay === 1 ? "MOVE" : "MOVES"} · {minutes} MIN · {doneToday}/{currentDay} DONE</span>
-        <span className="hud-bar" aria-hidden="true">{gifts.map(({ day }) => <i key={day} className={`${{ done: "done", opened: "open" }[giftState(day)] || ""} ${day === currentDay ? "today" : ""}`}/>)}</span>
+        <span className="hud-bar" aria-hidden="true">{gifts.map(({ day }) => <i key={day} className={`${{ done: "done", rescued: "done", opened: "open" }[giftState(day)] || ""} ${day === currentDay ? "today" : ""}`}/>)}</span>
+        {rescue && <button type="button" className={`hud-signin hud-rescue ${rescue.active ? "is-active" : ""}`} onClick={openRescue}>
+          <span>{rescue.active ? "RESCUE IN PROGRESS ▶" : "RESCUE YOUR STREAK ▶"}</span><MidnightCountdown/><small>DAY {pad(rescue.day)} MISSED · {rescue.note}</small>
+        </button>}
         {signIn && <button type="button" className="hud-signin" onClick={signIn}>SIGN IN WITH GOOGLE ▶<small>KEEP YOUR STREAK ON ANY DEVICE</small></button>}
       </div>
       <div className="hud-buttons">
@@ -279,8 +284,9 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
 // Each step is a browser history entry (App pushes the first), so the phone's back gesture steps back.
 const PHASE_TITLES = { gift: "GIFT UNWRAPPED", order: "WORKOUT ORDER", run: "EXERCISE MODE" };
 
-// `today` is the calendar day it's opened on.
-export function PixelRunWorkout({ exercises, day, today = day, unwrap, progress, update, close, dismiss }) {
+// `today` is the calendar day it's opened on; `rescue`, set when this is yesterday's missed day,
+// swaps the sheet for its streak rescue.
+export function PixelRunWorkout({ exercises, day, today = day, unwrap, progress, update, rescue, close, dismiss }) {
   const routine = exercises.slice(0, day);
   const [phase, setPhase] = useState("gift");
   const [order, setOrder] = useState(() => routine.map((move) => move.day));
@@ -321,7 +327,7 @@ export function PixelRunWorkout({ exercises, day, today = day, unwrap, progress,
   return <div className="pixel-run-backdrop" onMouseDown={(event) => event.target === event.currentTarget && phase !== "run" && close()}>
     <section className="pixel-run-window" role="dialog" aria-modal="true" aria-labelledby="pixel-run-title">
       <header className="pixel-run-titlebar"><span>DAY {pad(day)} · {PHASE_TITLES[phase]}</span><button type="button" className="pixel-run-close" onClick={requestClose} aria-label="Close workout">✕</button></header>
-      {phase === "gift" && <DayGift exercises={exercises} day={day} progress={progress} unwrap={!unwrapped} start={() => goForward("order")}/>}
+      {phase === "gift" && <DayGift exercises={exercises} day={day} progress={progress} unwrap={!unwrapped} rescue={rescue} start={() => goForward("order")}/>}
       {phase === "order" && <WorkoutOrder moves={orderedMoves} day={day} setOrder={setOrder} start={() => goForward("run")}/>}
       {phase === "run" && <WorkoutPlayer moves={orderedMoves} day={day} today={today} progress={progress} update={update}
         confirmLeave={confirmLeave} close={close}/>}
@@ -356,7 +362,7 @@ const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce
 // The day's gift: it shakes, the lid flies off, and the new move pops out as its animation.
 // It unwraps only the first time its day is opened (tap to skip); after that, and coming back from the
 // order step, it's already open.
-function DayGift({ exercises, day, progress, unwrap, start }) {
+function DayGift({ exercises, day, progress, unwrap, rescue, start }) {
   const routine = exercises.slice(0, day);
   const fresh = exercises[day - 1];
   const doneCount = movesDone(progress, day);
@@ -384,6 +390,10 @@ function DayGift({ exercises, day, progress, unwrap, start }) {
           <p className="hero-meta">{fresh.focus.toUpperCase()}</p>
         </section>
         <button type="button" className="pixel-cta start-workout" onClick={start}>▶ WORKOUT<small>{routine.length} {routine.length === 1 ? "MOVE" : "MOVES"} · ONE AT A TIME</small></button>
+        {rescue && <section className="gift-missed">
+          <p>Day {day} was missed. Its workout, done now, counts in your stats but not in your streak. Only a rescue keeps the streak: spin for a move, do your max set, let the Wheel of Evil multiply it, and do that many before midnight, plus today's workout.</p>
+          <button type="button" className="pixel-button is-stop" onClick={rescue}>RESCUE YOUR STREAK INSTEAD ▶</button>
+        </section>}
       </div>
       <footer className="pixel-run-footer">
         <div className="footer-progress"><span>{doneCount}/{routine.length} DONE</span><em><i style={{ width: `${Math.round((doneCount / routine.length) * 100)}%` }}/></em></div>

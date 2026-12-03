@@ -151,7 +151,7 @@ export function WorkoutOrder({ moves, day, setOrder, start }) {
 
 // One AudioContext for the beeps, opened on a tap (see go above) and reused.
 let audio = null;
-function audioContext() {
+export function audioContext() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return null;
   try {
@@ -162,7 +162,7 @@ function audioContext() {
 }
 
 // Square-wave chiptune beeps: a short tick for the last seconds of a rest, a rising pair when the next move starts.
-function beep(kind) {
+export function beep(kind) {
   const ctx = audioContext();
   if (!ctx) return;
   const notes = kind === "go" ? [[660, 0], [990, 0.14]] : [[440, 0]];
@@ -179,7 +179,7 @@ function beep(kind) {
 }
 
 const SOUND_KEY = "fitness-advent-sound";
-function readSound() {
+export function readSound() {
   try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch { return true; }
 }
 
@@ -306,7 +306,7 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
             <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
             <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
           </dl>
-          {late && doneCount > 0 && <p className="finish-note">Caught up after its day: it counts in your stats, but not in your streak.</p>}
+          {late && doneCount > 0 && <p className="finish-note">Caught up after its day: it counts in your stats, but only a streak rescue keeps the streak.</p>}
           {doneCount > 0 && <p className="finish-note">How many reps did you do? Log them below, they add up in your stats.</p>}
         </section>
         <ol className="order-list finish-list">
@@ -391,7 +391,7 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
 }
 
 // How many reps of a move were done: type a number, or step it with − and +. Empty means not logged.
-function RepsInput({ name, value, onChange }) {
+export function RepsInput({ name, value, onChange }) {
   const step = (by) => onChange(Math.max(0, (value ?? 0) + by));
   return <div className="reps-input">
     <button type="button" className="pixel-button" onClick={() => step(-1)} disabled={!value} aria-label={`One rep less of ${name}`}>−</button>

@@ -266,6 +266,44 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .stats-value small{color:#5b6d8f;font:700 7px "Silkscreen",monospace;letter-spacing:.5px}
 .stats-empty{margin:0;font:400 19px/1.15 "VT323",monospace;color:#2d3d63}
 
+/* Streak rescue: the offer on the slope and in the missed day's gift, then the sheet with its wheels */
+.hud-rescue{background:#d9363f}
+.hud-rescue small{color:#ffd6d6}
+.hud-rescue.is-active{background:#e8a93b;color:#1a2440}
+.hud-rescue.is-active small{color:#5c3a10}
+.hud-rescue small{flex-basis:100%}
+.hud-rescue-clock{padding:2px 4px 1px;background:#0b1226;color:#ffe08a;font:400 8px/1.2 "Press Start 2P",monospace;font-variant-numeric:tabular-nums}
+.hud-rescue-clock.is-urgent{color:#ff8a8a;animation:clock-blink 1s steps(2,end) infinite}
+.gift-missed{margin-top:16px;padding:12px 14px;background:#fff8dc;border:3px solid #15244a;box-shadow:4px 4px 0 #0b1226}
+.gift-missed p{margin:0 0 12px;font:400 19px/1.15 "VT323",monospace;color:#2d3d63}
+.rescue-body{display:flex;flex-direction:column;gap:14px}
+.rescue-intro h2{margin:10px 0 0}
+.rescue-card .player-go{margin-top:14px}
+.rescue-spin{margin-top:0}
+.rescue-panel .rescue-heading{margin:0;font:400 12px/1.5 "Press Start 2P",monospace;color:#15244a}
+.rescue-text{margin:0;font:400 19px/1.15 "VT323",monospace;color:#2d3d63}
+.rescue-panel .reps-input{justify-content:center;margin:4px 0}
+.rescue-panel .reps-input input{width:84px;height:40px;font-size:28px}
+.rescue-panel .reps-input .pixel-button{width:40px;height:40px;font-size:13px}
+.rescue-panel .player-go{margin-top:6px}
+.rescue-panel .player-go small{color:#e3ffe9}
+.rescue-text b{color:#b03238;font-weight:400}
+.rescue-count{margin:0}
+.rescue-count small{font-size:.45em;color:#5b6d8f}
+.rescue-sum{color:#b03238}
+.player-clock.is-urgent,.player-totals .is-urgent dd{color:#d9363f;animation:clock-blink 1s steps(2,end) infinite}
+.player-totals .is-urgent dd{color:#ff8a8a}
+/* The Wheel of Evil: darker, and its intro card glows red */
+.rescue-intro.is-evil{background:#2a1838;border-color:#0b1226}
+.rescue-intro.is-evil .hero-kicker{color:#ff6b6b}
+.wheel.is-evil .wheel-pointer{border-top-color:#ff6b6b}
+.wheel.is-evil text{font-family:"Press Start 2P",monospace;font-weight:400}
+.wheel{position:relative;width:min(300px,76vw);margin:2px auto 0;padding-top:10px}
+.wheel svg{display:block;width:100%;height:auto;will-change:transform;filter:drop-shadow(5px 5px 0 #0b1226)}
+.wheel path{shape-rendering:crispEdges}
+.wheel text{font-family:"Silkscreen",monospace;font-weight:700;letter-spacing:.3px;pointer-events:none}
+.wheel-pointer{position:absolute;z-index:2;left:50%;top:0;width:0;height:0;transform:translateX(-50%);border:13px solid transparent;border-bottom:0;border-top:26px solid #ffd54a;filter:drop-shadow(0 3px 0 #0b1226)}
+
 /* Friends */
 .hud-stats-button.has-news small{color:#ffd54a}
 .friend-search{display:flex;gap:8px;margin:0}

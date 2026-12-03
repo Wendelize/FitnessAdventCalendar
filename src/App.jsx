@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PixelRun, PixelRunWorkout } from "./PixelRun.jsx";
 import { StatsSheet } from "./StatsSheet.jsx";
 import { FriendsSheet } from "./FriendsSheet.jsx";
+import { RescueSheet, rescueNote } from "./RescueSheet.jsx";
 import { accountsEnabled, signInWithGoogle } from "./firebase.js";
 import { useProgress } from "./useProgress.js";
 import { useFriends } from "./useFriends.js";
@@ -62,6 +63,7 @@ function App() {
   const [firstOpening, setFirstOpening] = useState(false); // the active day had never been opened: unwrap its gift
   const [statsOpen, setStatsOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
+  const [rescueOpen, setRescueOpen] = useState(null); // the day whose streak rescue sheet is open
   const [devOpen, setDevOpen] = useState(() => localStorage.getItem("fitness-advent-dev") !== "closed");
   const year = calendarYearFor(previewDate);
   const { user, progress, update, reset, syncError } = useProgress(year);
@@ -73,8 +75,12 @@ function App() {
   }, [previewDate, unlockAll, year]);
   const currentDay = previewDate.getMonth() === 11 ? Math.min(24, previewDate.getDate()) : 1;
 
-  const sheetOpen = Boolean(activeDay || statsOpen || friendsOpen);
+  const sheetOpen = Boolean(activeDay || statsOpen || friendsOpen || rescueOpen);
   const stats = useMemo(() => P.progressStats(progress, exercises, availableDays), [progress, availableDays]);
+  // Yesterday missed: today offers a streak rescue for it (see RescueSheet), on the slope and inside its gift.
+  const rescueDay = P.rescuableDay(progress, currentDay);
+  const rescueRecord = rescueDay ? P.rescueOf(progress, rescueDay) : null;
+  const rescue = rescueDay ? { day: rescueDay, active: rescueRecord?.on === currentDay, note: rescueNote(rescueRecord, exercises, currentDay) } : null;
   // Under the FRIENDS button: who is waiting for an answer, else how many friends.
   const friendsNote = friends.incoming.length
     ? { text: `${friends.incoming.length} ASKING ▶`, news: true }
@@ -118,6 +124,18 @@ function App() {
     window.history.pushState({ sheet: "friends", depth: 1 }, "");
     setFriendsOpen(true);
   }
+  // The sheet keeps the day it opened for: once the rescue succeeds the day no longer needs one,
+  // but the sheet stays to say so.
+  function openRescue() {
+    window.history.pushState({ sheet: "rescue", depth: 1 }, "");
+    setRescueOpen(rescueDay);
+  }
+  // From the missed day's gift (one history entry deep) straight to its rescue, in the same entry.
+  function switchToRescue() {
+    window.history.replaceState({ sheet: "rescue", depth: 1 }, "");
+    setActiveDay(null);
+    setRescueOpen(rescueDay);
+  }
   // The open sheet, and each step inside it, is a browser history entry, so the phone's back gesture,
   // the browser's back button and Escape all step back through it. `depth` counts the sheet's entries:
   // closing goes back past all of them, and the sheet hears the popstate and dismisses itself.
@@ -127,7 +145,15 @@ function App() {
     if (depth) window.history.go(-depth);
     else dismissSheet();
   }
-  function dismissSheet() { setActiveDay(null); setStatsOpen(false); setFriendsOpen(false); }
+  // From a rescue whose reps are done straight to today's gift, in the same history entry.
+  function switchToToday() {
+    window.history.replaceState({ sheet: currentDay, phase: "gift", depth: 1 }, "");
+    setRescueOpen(null);
+    setFirstOpening(!progress.opened.includes(currentDay));
+    update((current) => P.markOpened(current, currentDay));
+    setActiveDay(currentDay);
+  }
+  function dismissSheet() { setActiveDay(null); setStatsOpen(false); setFriendsOpen(false); setRescueOpen(null); }
   // Signing in straight from the slope, before anything is done: the account starts empty, or
   // brings back what was done on another device.
   function signIn() {
@@ -157,9 +183,11 @@ function App() {
     <main className="app-frame" aria-label="Fitness Advent Calendar">
       <PixelRun exercises={exercises} availableDays={availableDays} progress={progress} currentDay={currentDay} openDay={openDay}
         streak={stats.streak} openStats={openStats} openFriends={accountsEnabled ? openFriends : null} friendsNote={friendsNote}
-        signIn={accountsEnabled && user === null ? signIn : null} sheetOpen={sheetOpen}/>
+        rescue={rescue} openRescue={openRescue} signIn={accountsEnabled && user === null ? signIn : null} sheetOpen={sheetOpen}/>
     </main>
-    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} today={currentDay} unwrap={firstOpening} progress={progress} update={update} close={closeSheet} dismiss={dismissSheet}/>}
+    {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} today={currentDay} unwrap={firstOpening} progress={progress} update={update}
+      rescue={activeDay === rescueDay ? switchToRescue : null} close={closeSheet} dismiss={dismissSheet}/>}
+    {rescueOpen && <RescueSheet exercises={exercises} day={rescueOpen} today={currentDay} progress={progress} update={update} openToday={switchToToday} close={closeSheet} dismiss={dismissSheet}/>}
     {statsOpen && <StatsSheet stats={stats} user={user} syncError={syncError} close={closeSheet} dismiss={dismissSheet}/>}
     {friendsOpen && <FriendsSheet user={user} friends={friends} exercises={exercises} availableDays={availableDays} close={closeSheet} dismiss={dismissSheet}/>}
   </div>;

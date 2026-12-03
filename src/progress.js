@@ -1,11 +1,12 @@
 // A December's progress, one record per calendar year:
 //   { opened: [day, ...],
-//     workouts: { [day]: { moves: { [moveDay]: { reps, seconds } }, seconds, on } } }
+//     workouts: { [day]: { moves: { [moveDay]: { reps, seconds } }, seconds, on, rescue } } }
 // A workout is a day's whole routine (moves 1..day), done in exercise mode. A move ticked done
 // carries the reps the person logged (null until they do) and the time they spent on it; the
 // workout's seconds is the total time of its last finished run, pauses left out. `on` is the
 // calendar day its moves were last ticked on: a workout caught up after its own day counts in the
-// stats, but not in the streak. Updates return a new object.
+// stats, but not in the streak. A missed day's `rescue` is the streak rescue done the day after
+// (see startRescue): { on, move, reps, factor, logged: [reps, ...] }. Updates return a new object.
 
 export const emptyProgress = () => ({ opened: [], workouts: {} });
 
@@ -74,12 +75,50 @@ export const workoutSeconds = (progress, day) => workoutOf(progress, day).second
 // Done on its own day. A workout from before `on` was tracked is taken as done on time.
 export const isOnTime = (progress, day) => isWorkoutDone(progress, day) && (workoutOf(progress, day).on ?? day) <= day;
 
+// --- streak rescue ----------------------------------------------------------------------------
+// A missed day can be rescued the day after: a wheel picks one of the missed workout's moves, the
+// person does it for as many reps as they can in one go and logs the count (`reps`), and the Wheel
+// of Evil picks a multiplier (`factor`). Before midnight they then do reps × factor more of that
+// move, logged as they go in batches (`logged`), and today's own workout as well. Each result is
+// saved as it lands, so the wheels can't be spun again. Only a finished rescue keeps the streak.
+export const rescueOf = (progress, day) => workoutOf(progress, day).rescue || null;
+export const rescueTarget = (rescue) => (rescue?.reps && rescue.factor ? rescue.reps * rescue.factor : null);
+export const rescueLogged = (rescue) => (rescue?.logged || []).reduce((sum, reps) => sum + reps, 0);
+export const isRescueRepsDone = (rescue) => Boolean(rescueTarget(rescue)) && rescueLogged(rescue) >= rescueTarget(rescue);
+// The reps are done, and so is the workout of the day they were done on, on time.
+export function isRescued(progress, day) {
+  const rescue = rescueOf(progress, day);
+  return isRescueRepsDone(rescue) && isOnTime(progress, rescue.on);
+}
+// A day keeps the streak going if its workout was done that day, or it was rescued the day after.
+export const countsForStreak = (progress, day) => isOnTime(progress, day) || isRescued(progress, day);
+
+// The day that can be rescued today: yesterday, if it was missed and the day before it was done on
+// time (or it was day 1). Two misses in a row, or a miss right after a rescue, break the streak for good.
+export function rescuableDay(progress, today) {
+  const missed = today - 1;
+  if (missed < 1 || countsForStreak(progress, missed)) return null;
+  return missed === 1 || isOnTime(progress, missed - 1) ? missed : null;
+}
+
+export function startRescue(progress, day, today, moveDay) {
+  return withWorkout(progress, day, { ...workoutOf(progress, day), rescue: { on: today, move: moveDay, reps: null, factor: null, logged: [] } });
+}
+function withRescue(progress, day, change) {
+  const workout = workoutOf(progress, day);
+  return workout.rescue ? withWorkout(progress, day, { ...workout, rescue: { ...workout.rescue, ...change(workout.rescue) } }) : progress;
+}
+export const setRescueReps = (progress, day, reps) => withRescue(progress, day, () => ({ reps }));
+export const setRescueFactor = (progress, day, factor) => withRescue(progress, day, () => ({ factor }));
+export const logRescueReps = (progress, day, reps) => withRescue(progress, day, (rescue) => ({ logged: [...(rescue.logged || []), reps] }));
+export const undoRescueReps = (progress, day) => withRescue(progress, day, (rescue) => ({ logged: (rescue.logged || []).slice(0, -1) }));
+
 // Where Santa is on the slope. Today's workout finished, he has skied on to tomorrow's gift (past
-// day 24, to the lodge). Yesterday's missed (or only caught up later), he lies head-first in the
-// snow by yesterday's gift until today's is done. Otherwise he waits by today's gift.
+// day 24, to the lodge). Yesterday's missed (and not rescued), he lies head-first in the snow by
+// yesterday's gift until today's is done. Otherwise he waits by today's gift.
 export function santaSpot(progress, currentDay) {
   if (isWorkoutDone(progress, currentDay)) return { day: currentDay + 1, crashed: false };
-  if (currentDay > 1 && !isOnTime(progress, currentDay - 1)) return { day: currentDay - 1, crashed: true };
+  if (currentDay > 1 && !countsForStreak(progress, currentDay - 1)) return { day: currentDay - 1, crashed: true };
   return { day: currentDay, crashed: false };
 }
 
@@ -124,30 +163,37 @@ export function formatDuration(seconds) {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-// The numbers for the stats sheet. The streak counts consecutive days done on time, back from the
-// latest unlocked day (or the day before it, while today's is still to do). Workouts done counts
-// every finished routine, late ones too. Per move: the reps logged (seconds held, for holds) and the
-// days it was done.
+// The numbers for the stats sheet. The streak counts consecutive days done on time or rescued, back
+// from the latest unlocked day (or the day before it, while today's is still to do). Workouts done
+// counts every finished routine, late ones too. Per move: the reps logged (seconds held, for holds)
+// and the days it was done; a rescue adds its max set and the reps logged after it, finished or not.
 export function progressStats(progress, exercises, latestDay) {
-  const finished = new Set(exercises.map((move) => move.day).filter((day) => isWorkoutDone(progress, day)));
-  const kept = new Set(exercises.map((move) => move.day).filter((day) => isOnTime(progress, day)));
+  const days = exercises.map((move) => move.day);
+  const finished = new Set(days.filter((day) => isWorkoutDone(progress, day)));
+  const kept = new Set(days.filter((day) => countsForStreak(progress, day)));
   let streak = 0;
   for (let day = kept.has(latestDay) ? latestDay : latestDay - 1; kept.has(day); day -= 1) streak += 1;
   let best = 0, run = 0;
-  exercises.forEach(({ day }) => { run = kept.has(day) ? run + 1 : 0; best = Math.max(best, run); });
-  const times = exercises.map(({ day }) => ({ day, seconds: workoutSeconds(progress, day) })).filter((time) => time.seconds);
+  days.forEach((day) => { run = kept.has(day) ? run + 1 : 0; best = Math.max(best, run); });
+  const times = days.map((day) => ({ day, seconds: workoutSeconds(progress, day) })).filter((time) => time.seconds);
   const moves = exercises.map((move) => {
-    let total = 0, days = 0;
-    Object.values(progress.workouts).forEach((workout) => {
+    let total = 0, count = 0;
+    Object.entries(progress.workouts).forEach(([day, workout]) => {
       const log = workout.moves?.[move.day];
-      if (!log) return;
-      days += 1;
-      total += (move.hold ? log.seconds : log.reps) || 0;
+      if (log) {
+        count += 1;
+        total += (move.hold ? log.seconds : log.reps) || 0;
+      }
+      const rescue = workout.rescue;
+      if (rescue?.move === move.day && rescue.reps) {
+        count += 1;
+        total += rescue.reps + rescueLogged(rescue);
+      }
     });
-    return { ...move, total, days };
+    return { ...move, total, days: count };
   }).filter((move) => move.days);
   return {
-    streak, best, finished: finished.size, times, moves,
+    streak, best, finished: finished.size, rescued: days.filter((day) => isRescued(progress, day)).length, times, moves,
     totalSeconds: times.reduce((sum, time) => sum + time.seconds, 0),
   };
 }
