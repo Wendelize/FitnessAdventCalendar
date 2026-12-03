@@ -12,33 +12,38 @@ import * as P from "./progress.js";
 const HOLDS = new Set(["Side plank", "Plank"]);
 
 // A cumulative Christmas movement calendar: one new exercise joins the workout each day of December.
-// The optional fifth entry names the move's illustration in moveArt.js.
+// The fifth entry names the move's illustration in moveArt.js. The sixth, if any, says how the move
+// is done in exercise mode: `sides` ("leg" or "side") is a move done one side at a time, so the player
+// splits it into a right and a left half with no rest in between; `variants` lists the ways it can be
+// done, each with a label and its own illustration, for a toggle in the player (the first is the default).
 const exercises = [
   ["Dead bug", "Core", 2, "Lie on your back with knees and hands up, palms pressing lightly into your knees. Hold that press on one side while the other arm and leg slowly reach out long. Keep your lower back on the floor, come back, and switch sides.", "dead-bug"],
   ["Squats", "Leg strength", 2, "Sit your hips back and down with your chest lifted, then drive through your feet to stand.", "squats"],
   ["Side plank", "Core", 1, "Support yourself on one forearm or hand and hold your body in one long, straight line.", "side-plank"],
-  ["Crab walk", "Glutes & hips", 2, "Stay in a shallow squat and step sideways while keeping steady outward pressure on a band above your knees.", "crab-walk"],
+  ["Crab walk", "Glutes & hips", 2, "Stay in a shallow squat and step sideways while keeping steady outward pressure on a band below your knees. Keep pressing your knees outward the whole time.", "crab-walk"],
   ["Sit-ups", "Core", 2, "Lie on your back with knees bent, curl your torso up toward your knees, then lower slowly.", "sit-ups"],
   ["Plank", "Core", 1, "Hold a straight line from head to heels on your forearms or hands while bracing your core.", "plank"],
-  ["Chair squats", "Leg strength", 2, "Reach your hips back toward a chair, then stand tall through your feet."],
-  ["Arm circles", "Shoulders", 1, "Start with small circles and gradually make them a little bigger."],
-  ["Standing knee drives", "Core & cardio", 2, "Bring one knee up at a time, staying tall and moving at your own pace."],
-  ["Incline push-ups", "Upper body", 2, "Use a sturdy counter or wall and keep your body in one straight line."],
-  ["Hip hinges", "Mobility", 2, "Soften your knees and send your hips back, keeping your spine long."],
-  ["March in place", "Easy cardio", 2, "Stand tall, find your rhythm, and let your arms swing naturally."],
-  ["Reverse lunges", "Leg strength", 2, "Step back gently, use a wall for balance, and keep the range comfortable."],
-  ["Cat-cow stretch", "Back & mobility", 2, "On hands and knees, gently round and lengthen your spine with each breath."],
-  ["Marching glute bridge", "Glutes & core", 2, "From a bridge, lift one foot just a little, then alternate without rocking."],
-  ["Standing punches", "Cardio", 2, "Punch forward softly, alternating sides, with relaxed shoulders."],
-  ["Bird-dog crunches", "Core", 2, "Reach long, then draw your elbow and knee toward each other with control."],
-  ["Side leg lifts", "Hips", 2, "Hold a chair if you like and lift one leg gently out to the side."],
-  ["Seated twists", "Mobility", 2, "Sit tall and turn gently from your upper back, breathing as you move."],
-  ["Step-back taps", "Balance & cardio", 2, "Tap one foot behind you at a comfortable pace, then switch sides."],
-  ["Wall angels", "Shoulders", 2, "Slide your arms up a wall only as far as feels easy and pain-free."],
-  ["Standing hamstring stretch", "Flexibility", 2, "Place one heel forward and hinge gently until you feel a light stretch."],
-  ["Skater steps", "Cardio", 2, "Step side to side with a soft bend in your knees. Keep it low impact."],
-  ["Full-body stretch", "Recovery", 3, "Reach tall, take a slow breath, and let your shoulders soften as you exhale."],
-].map(([name, focus, minutes, cue, art], i) => ({ day: i + 1, name, focus, minutes, cue, art, hold: HOLDS.has(name) }));
+  ["Turning torso", "Core", 2, "Stand tall, lift one knee, and rotate to bring the opposite elbow diagonally toward it before alternating sides.", "turning-torso"],
+  ["Window wiper", "Core", 2, "Lie on your back with legs raised, slowly lower both legs to one side without touching down, then lift them back to center and repeat to the other side.", "window-wiper"],
+  ["Russian twist", "Core", 2, "Sit with knees bent and heels raised from the floor, lean back slightly, and rotate your torso side to side with hands together.", "russian-twist"],
+  ["Donkey kicks", "Glutes", 2, "Stand on hands and knees, keep one knee bent and press its heel upward, then lower.", "donkey-kicks", { sides: "leg" }],
+  ["Single-leg squat", "Leg strength & balance", 2, "Balance on one leg in front of a chair and slightly lift the other leg in front of you, lower your hips as far as you can with control, then press back up before touching the chair.", "single-leg-squat", { sides: "leg" }],
+  ["Glute bridges", "Glutes", 2, "Lie on the floor with knees bent and feet on the floor, squeeze your glutes (your butt) to lift your hips, then lower slowly and repeat.", "glute-bridges"],
+  ["Lunges", "Leg strength", 2, "Start with one knee bent in the air in front of you, use the same leg to step backwards, bend both knees to lower toward the floor, then push through the front foot to return up.", "lunges", { sides: "leg" }],
+  ["Leg drops", "Core", 2, "Lie with legs raised, lower them together until just above the floor, then lift them back up without arching your lower back. If this is too hard, only lower one leg at a time.", "leg-drops",
+    { variants: [["BOTH LEGS", "leg-drops"], ["ONE LEG · EASIER", "leg-drops-single"]] }],
+  ["Hot potato", "Hips & glutes", 2, "Lie on one side with your back against a wall and lift the top leg along the wall, gently pressing the heel into it for control.", "hot-potato", { sides: "side" }],
+  ["Dips", "Upper body", 2, "Put your back towards a sturdy chair, coffee table, or stair, hands on the object and heels on the ground, bend your elbows to lower your body, then press back up.", "dips"],
+  ["Twisting back raises", "Back", 2, "Lie face down, lift your chest slightly, gently rotate toward one side at the top, then lower and alternate.", "twisting-back-raises"],
+  ["Mountain climbers", "Core & cardio", 2, "From a high plank, drive one knee toward your chest at a time while keeping your hips as steady as possible.", "mountain-climbers"],
+  ["Dragon", "Balance & hamstrings", 2, "Start balanced on one leg with the other knee raised and arms overhead, then hinge forward into a controlled single-leg deadlift and return.", "dragon", { sides: "leg" }],
+  ["Push-ups", "Upper body", 2, "From a high plank, lower your chest by bending your elbows, then press the floor away to return.", "push-ups"],
+  ["Shoulder push-ups", "Shoulders", 2, "Stand facing a wall and place your hands around hip height on the wall, bend your elbows to bring your head toward it, then press away. If you are strong enough, do it with your hands on the floor instead.", "shoulder-push-ups-wall",
+    { variants: [["ON A WALL", "shoulder-push-ups-wall"], ["ON THE FLOOR · HARDER", "shoulder-push-ups-floor"]] }],
+  ["Pulldowns", "Back & shoulders", 2, "Hold a kitchen towel or resistance band overhead and pull your elbows down toward your sides with controlled shoulders, then raise with control again.", "pulldowns"],
+  ["Worm", "Full body", 2, "From standing, place your hands down on the floor, walk them forward into a plank, then walk them back toward your feet and stand up.", "worm"],
+  ["Rubber-band kicks", "Hips & glutes", 2, "With a band around your lower calves, balance on one leg and move the other straight leg forward, sideways, and backward.", "rubber-band-kicks", { sides: "leg" }],
+].map(([name, focus, minutes, cue, art, how = {}], i) => ({ day: i + 1, name, focus, minutes, cue, art, hold: HOLDS.has(name), ...how }));
 
 // The preview controls (fake date, unlock all, reset) exist only in `npm run dev`; Vite strips them from the build.
 const SHOW_DEV_CONTROLS = import.meta.env.DEV;

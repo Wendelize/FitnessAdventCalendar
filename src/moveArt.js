@@ -1,52 +1,17 @@
-// Exercise illustrations: one to three pixel-art frames per move, from the start position to the
-// end position, with arrows on the limbs that move. A frame is drawn from joint positions with the
-// little canvas below, so a new move is a few lines of pose code rather than a hand-painted grid.
-// Frames come out as character grids (one char per pixel, "." transparent), the same format as
-// the scenery sprites in PixelRun.jsx.
+// Exercise illustrations: a pixel-art loop per move, drawn with the rig in moveRig.js. Each move's
+// pose is a function of t (0 at the start position, 1 at the end position), and a loop plays the pose
+// out, holds it and brings it back; the older moves also keep their arrowed step frames (MOVE_ART),
+// shown wherever a move has no loop. The first week's moves are here; the floor and standing moves
+// added later live in moveArtFloor.js and moveArtStanding.js.
 
-export const FRAME_W = 56;
-export const FRAME_H = 26;
+import {
+  canvas, side, frame, stepFrames, lerp, reach, sweep, hold, repLoop, holdLoop,
+  limb, torso, hand, shift, floor, head, arcArrow, straightArrow, sweat, angleOf,
+} from "./moveRig.js";
+import { FLOOR_LOOPS } from "./moveArtFloor.js";
+import { STANDING_LOOPS } from "./moveArtStanding.js";
 
-export const MOVE_PALETTE = {
-  m: "#b4c6d2", // mat
-  k: "#4a2415", // hair
-  s: "#f3be9b", // skin, near side
-  S: "#d9a383", // skin, far side
-  r: "#d9333e", // top, near side
-  R: "#b8555c", // top, far side
-  n: "#1c2b4b", // pants, near side
-  N: "#566583", // pants, far side
-  h: "#3b4254", // shoe, near side
-  H: "#6b7488", // shoe, far side
-  a: "#2f7bff", // motion arrow
-  b: "#ffd54a", // resistance band
-  w: "#9ad7ff", // sweat
-};
-
-function canvas() {
-  const grid = Array.from({ length: FRAME_H }, () => Array(FRAME_W).fill("."));
-  const px = (x, y, c) => { if (x >= 0 && x < FRAME_W && y >= 0 && y < FRAME_H) grid[y][x] = c; };
-  const rect = (x, y, w, h, c) => { for (let yy = y; yy < y + h; yy += 1) for (let xx = x; xx < x + w; xx += 1) px(xx, yy, c); };
-  // Bresenham line that stamps a size×size block at every step: a limb of even thickness at any angle.
-  const line = (x0, y0, x1, y1, c, size = 2) => {
-    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-    let err = dx + dy, x = x0, y = y0;
-    for (;;) {
-      rect(x, y, size, size, c);
-      if (x === x1 && y === y1) break;
-      const e2 = 2 * err;
-      if (e2 >= dy) { err += dy; x += sx; }
-      if (e2 <= dx) { err += dx; y += sy; }
-    }
-  };
-  const dots = (points, c) => points.forEach(([x, y]) => px(x, y, c));
-  const sprite = (x, y, rows) => rows.forEach((row, yy) => [...row].forEach((ch, xx) => ch !== "." && px(x + xx, y + yy, ch)));
-  return { px, rect, line, dots, sprite, rows: () => grid.map((row) => row.join("")) };
-}
-
-// Colours for a limb: the near side (facing the viewer) is bright and drawn last; the far side is
-// muted and sits one pixel up and left so it peeks out behind the near limb.
-const side = (far, near, farShade) => (far ? farShade : near);
+export { FRAME_W, FRAME_H, MOVE_PALETTE } from "./moveRig.js";
 
 // --- Lying on the back, head to the left, feet to the right ---------------------------------------
 const lying = {
@@ -92,12 +57,6 @@ const lying = {
   },
 };
 
-function frame(label, draw) {
-  const c = canvas();
-  draw(c);
-  return { label, rows: c.rows() };
-}
-
 // Dead bug: palms press into the knees; one side holds the press while the other arm and leg
 // reach out long, then back and switch sides.
 const deadBug = [
@@ -122,88 +81,6 @@ const deadBug = [
     lying.reachArrows(c);
   }),
 ];
-
-// --- Animated loops -------------------------------------------------------------------------------
-// The same rig with each limb driven by t, 0 at the start pose and 1 at full reach, so the in-between
-// frames keep the limbs their length. A loop is a flat list of frames shown frameMs apart; a held pose
-// is the same frame repeated.
-
-const lerp = (a, b, t) => a + (b - a) * t;
-const rad = (deg) => (deg * Math.PI) / 180;
-const reach = (x, y, deg, len) => [Math.round(x + Math.cos(rad(deg)) * len), Math.round(y + Math.sin(rad(deg)) * len)];
-const ease = (t) => t * t * (3 - 2 * t);
-
-// Sweep 0 → 1 over `steps` frames, eased so the reach starts and lands softly.
-const sweep = (steps, from, to) => Array.from({ length: steps }, (_, i) => lerp(from, to, ease((i + 1) / steps)));
-const hold = (frames, t) => Array(frames).fill(t);
-
-// --- Joint rig for the other moves ----------------------------------------------------------------
-// Joints are pixel centres. A limb is a 2px line between two joints, the torso a 4px one; both stamp
-// down and right of the centre, so a limb sits centred on the torso it hangs from. A pose function
-// takes t (0 at the start position, 1 at the end position) and draws arrows only on the step frames,
-// so the arrowed frames and the loop in-betweens come from the same code.
-
-const limb = (c, [x0, y0], [x1, y1], col) => c.line(x0, y0, x1, y1, col, 2);
-const torso = (c, [x0, y0], [x1, y1], col = "r") => c.line(x0 - 1, y0 - 1, x1 - 1, y1 - 1, col, 4);
-const hand = (c, [x, y], far) => c.rect(x, y, 2, 2, side(far, "s", "S"));
-const shift = ([x, y], far) => (far ? [x - 1, y - 1] : [x, y]);
-const floor = (c) => c.rect(2, 24, 52, 2, "m");
-
-// A 5×6 head centred on (cx, cy): skin, with hair over the crown (crownDeg, where the top of the head
-// points) and down the back of the head, away from where the face points. faceDeg null is a face
-// turned to the viewer, which shows hair on the crown only. She has a ponytail: it is drawn first,
-// behind the head, tied at the back of the crown and hanging with gravity, so it peeks out wherever
-// the head is turned; on the floor (floorY) it lies flat instead. A pose that knows better (the tail
-// resting on the back, say) passes its own tail pixels.
-const HEAD = [".sss.", "sssss", "sssss", "sssss", "sssss", ".sss."];
-function head(c, cx, cy, faceDeg, crownDeg, { far = false, floorY = 22, tail = null } = {}) {
-  const [fx, fy] = faceDeg == null ? [0, 0] : [Math.cos(rad(faceDeg)), Math.sin(rad(faceDeg))];
-  const [tx, ty] = [Math.cos(rad(crownDeg)), Math.sin(rad(crownDeg))];
-  if (tail) {
-    tail.forEach(([x, y]) => c.px(x, y, "k"));
-  } else if (faceDeg == null) {
-    for (let k = 0; k < 4; k += 1) c.px(cx - 3, cy - 1 + k, "k");
-  } else {
-    let x = cx - fx * 3 + tx * 2, y = cy - fy * 3 + ty * 2;
-    const len = Math.hypot(-fx * 0.4 + tx * 0.6, -fy * 0.4 + ty * 0.6 + 1);
-    const dx = (-fx * 0.4 + tx * 0.6) / len, dy = (-fy * 0.4 + ty * 0.6 + 1) / len;
-    let grounded = false;
-    for (let k = 0; k < 5; k += 1) {
-      if (!grounded && Math.round(y) >= floorY) { grounded = true; y = floorY - 1; x = Math.round(x); }
-      c.px(Math.round(x), Math.round(y), "k");
-      if (grounded) x += Math.sign(dx) || -1;
-      else { x += dx; y += dy; }
-    }
-  }
-  HEAD.forEach((row, yy) => [...row].forEach((ch, xx) => {
-    if (ch === ".") return;
-    const dx = xx - 2, dy = yy - 2.5;
-    const back = -(dx * fx + dy * fy), top = dx * tx + dy * ty;
-    const hair = top > 1.4 || back > 0.9 || (back > 0.3 && top > 0.4);
-    c.px(cx - 2 + xx, cy - 3 + yy, hair ? "k" : side(far, "s", "S"));
-  }));
-}
-
-// Dotted blue arrows: a chevron at the tip, pointing along deg. The chevron snaps to the nearest 45°
-// so its wings are clean pixel runs or diagonals.
-function arrowHead(c, [x, y], deg) {
-  const snapped = Math.round(deg / 45) * 45;
-  c.px(x, y, "a");
-  [-1, 1].forEach((w) => {
-    const wingDeg = snapped + 180 + w * 45, diagonal = Math.round(wingDeg / 45) % 2 !== 0;
-    for (let k = 1; k <= 2; k += 1) c.px(...reach(x, y, wingDeg, diagonal ? k * Math.SQRT2 : k), "a");
-  });
-}
-function arcArrow(c, cx, cy, r, fromDeg, toDeg) {
-  const steps = Math.max(2, Math.round((r * Math.abs(toDeg - fromDeg)) / 57));
-  for (let i = 0; i <= steps; i += 1) c.px(...reach(cx, cy, lerp(fromDeg, toDeg, i / steps), r), "a");
-  arrowHead(c, reach(cx, cy, toDeg, r), toDeg + (toDeg > fromDeg ? 90 : -90));
-}
-function straightArrow(c, x0, y0, x1, y1) {
-  const len = Math.hypot(x1 - x0, y1 - y0), deg = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
-  for (let i = 0; i <= len; i += 1) c.px(...reach(x0, y0, deg, i), "a");
-  arrowHead(c, [x1, y1], deg);
-}
 
 // Sit-ups: knees bent and feet flat, arms straight; the torso curls up from the mat around the hips
 // while the hands reach for the knees, then lowers.
@@ -235,16 +112,6 @@ function sitUpPose(t, arrows = false) {
   return c.rows();
 }
 
-// --- Holds -----------------------------------------------------------------------------------------
-// A hold has one position, so the effort shows instead: the hips tremble (shake, in pixels) and sweat
-// drops fly off the head. Each drop is a 2px tear at origin, travelling along step; its phase picks
-// how far it has flown, null hides it.
-const sweat = (c, [x, y], [sx, sy], phase) => {
-  if (phase == null) return;
-  c.px(Math.round(x + sx * phase), Math.round(y + sy * phase), "w");
-  c.px(Math.round(x + sx * phase), Math.round(y + sy * phase) + 1, "w");
-};
-
 // Side plank: on one forearm with the feet stacked, facing the viewer, the free arm straight up;
 // shoulder, hip and ankle held in one straight line.
 function sidePlankPose({ shake = 0, drops = [1, 1] } = {}) {
@@ -252,7 +119,7 @@ function sidePlankPose({ shake = 0, drops = [1, 1] } = {}) {
   lying.mat(c);
   const shoulder = [13, 10], ankle = [42, 20];
   const hip = [28, 15 + shake];
-  const bodyDeg = (Math.atan2(hip[1] - shoulder[1], hip[0] - shoulder[0]) * 180) / Math.PI;
+  const bodyDeg = angleOf(shoulder, hip);
   limb(c, shift(hip, true), shift(ankle, true), "N");
   c.rect(41, 19, 4, 2, "H");
   torso(c, shoulder, hip);
@@ -279,7 +146,7 @@ function plankPose({ shake = 0, drops = [1, 1] } = {}) {
   const shoulder = [16, 11];
   const hip = [30, 14 + shake];
   const ankle = [45, 18];
-  const bodyDeg = (Math.atan2(hip[1] - shoulder[1], hip[0] - shoulder[0]) * 180) / Math.PI;
+  const bodyDeg = angleOf(shoulder, hip);
   const leg = (far) => {
     limb(c, shift(hip, far), shift(ankle, far), side(far, "n", "N"));
     c.rect(...shift([ankle[0] + 1, ankle[1] + 1], far), 2, 3, side(far, "h", "H")); // on the toes
@@ -297,17 +164,6 @@ function plankPose({ shake = 0, drops = [1, 1] } = {}) {
   sweat(c, [12, 13], [0, 2], drops[0]); // off the chin, down to the hand
   sweat(c, [7, 6], [-1, -1], drops[1]); // off the forehead
   return c.rows();
-}
-
-// The hold loop (about 3 s): mostly still, one short tremor burst in the hips and a single twitch
-// later, with two sweat drops on their own rhythms.
-const SHAKES = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0];
-function holdLoop(pose) {
-  return SHAKES.map((shake, i) => {
-    const first = i >= 3 && i < 7 ? i - 3 : null;
-    const second = i >= 14 && i < 18 ? i - 14 : null;
-    return pose({ shake, drops: [first, second] });
-  });
 }
 
 // Squats: standing side-on; the hips sit back and down while the knees travel forward and the arms
@@ -342,8 +198,9 @@ function squatPose(t, arrows = false) {
   return c.rows();
 }
 
-// Crab walk: facing the viewer in a shallow squat with a band above the knees, stepping sideways
-// one foot at a time. feetL and feetR are the feet's x positions; liftL and liftR lift a stepping foot.
+// Crab walk: facing the viewer in a shallow squat with a band below the knees, pressing the knees out
+// against it and stepping sideways one foot at a time. feetL and feetR are the feet's x positions;
+// liftL and liftR lift a stepping foot.
 function crabPose(feetL, feetR, liftL = 0, liftR = 0, arrowDir = 0) {
   const c = canvas();
   floor(c);
@@ -354,7 +211,7 @@ function crabPose(feetL, feetR, liftL = 0, liftR = 0, arrowDir = 0) {
     limb(c, [hipX, 15], knee, "n");
     limb(c, knee, ankle, "n");
     c.rect(foot - 1, ankle[1] + 1, 4, 2, "h");
-    return knee;
+    return { knee, ankle };
   };
   // Arms hang a little out from the body, hands by the hips.
   limb(c, [cx - 3, 8], [cx - 5, 13], "r"); hand(c, [cx - 6, 14]);
@@ -362,17 +219,15 @@ function crabPose(feetL, feetR, liftL = 0, liftR = 0, arrowDir = 0) {
   c.rect(cx - 2, 7, 6, 7, "r"); // shirt
   c.rect(cx - 2, 14, 6, 2, "n"); // hips
   head(c, cx + 1, 4, null, -90);
-  const kneeL = leg(feetL, liftL, cx - 2, -1);
-  const kneeR = leg(feetR, liftR, cx + 2, 1);
-  // The band sits just above the knees and stretches with the stance.
-  const bandL = reach(cx - 2, 15, (Math.atan2(kneeL[1] - 15, kneeL[0] - cx + 2) * 180) / Math.PI, 3);
-  const bandR = reach(cx + 2, 15, (Math.atan2(kneeR[1] - 15, kneeR[0] - cx - 2) * 180) / Math.PI, 3);
-  c.rect(bandL[0], bandL[1], bandR[0] - bandL[0] + 2, 2, "b");
+  const left = leg(feetL, liftL, cx - 2, -1);
+  const right = leg(feetR, liftR, cx + 2, 1);
+  // The band sits just below the knees, around the shins, and stretches with the stance.
+  const bandL = reach(...left.knee, angleOf(left.knee, left.ankle), 1);
+  const bandR = reach(...right.knee, angleOf(right.knee, right.ankle), 1);
+  c.rect(bandL[0], Math.max(bandL[1], bandR[1]), bandR[0] - bandL[0] + 2, 2, "b");
   if (arrowDir) straightArrow(c, cx + arrowDir * 11, 18, cx + arrowDir * 18, 18);
   return c.rows();
 }
-
-const stepFrames = (label, rows) => ({ label, rows });
 
 const sitUps = [stepFrames("START", sitUpPose(0)), stepFrames("CURL UP", sitUpPose(1, true))];
 const sidePlank = [stepFrames("HOLD", sidePlankPose())];
@@ -438,9 +293,6 @@ function deadBugLoop() {
   ];
 }
 
-// Out to the end position, hold, and back: a rep of a two-position move.
-const repLoop = (pose) => [...hold(3, 0), ...sweep(6, 0, 1), ...hold(3, 1), ...sweep(6, 1, 0)].map((t) => pose(t));
-
 // Two strides to the right, then two back to the left; each step is the stepping foot lifting and
 // landing, then a beat with both feet down.
 function crabWalkLoop() {
@@ -464,4 +316,6 @@ export const MOVE_LOOPS = {
   "crab-walk": { frameMs: 130, frames: crabWalkLoop() },
   squats: { frameMs: 130, frames: repLoop(squatPose) },
   plank: { frameMs: 130, frames: holdLoop(plankPose) },
+  ...FLOOR_LOOPS,
+  ...STANDING_LOOPS,
 };
