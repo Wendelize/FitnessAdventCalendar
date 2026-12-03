@@ -213,6 +213,8 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
 
   const move = moves[index];
   const next = moves[index + 1];
+  // A rest (not the opening countdown) always follows finishing the move before it: its reps can be logged now.
+  const justDone = resting && !starting ? moves[index - 1] : null;
   const restSeconds = Math.max(0, Math.ceil(time.rest / 1000));
   const isDone = (moveDay) => isMoveDone(progress, day, moveDay);
   const doneCount = moves.filter((m) => isDone(m.day)).length;
@@ -346,6 +348,10 @@ export function WorkoutPlayer({ moves, day, progress, update, confirmLeave, clos
             <span className="player-label">{paused ? "PAUSED" : starting ? "GET READY" : "REST"}</span>
             <div className="player-clock" role="timer" aria-label={starting ? `${restSeconds} seconds until the first move` : `${restSeconds} seconds of rest left`}>{clock(restSeconds)}</div>
             <em className="player-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, (time.rest / time.restLength) * 100)}%` }}/></em>
+            {justDone && isDone(justDone.day) && !justDone.hold && <div className="player-reps">
+              <span className="player-label">REPS OF {justDone.name.toUpperCase()}</span>
+              <RepsInput name={justDone.name} value={moveLog(progress, day, justDone.day)?.reps ?? null} onChange={(reps) => update((p) => setReps(p, day, justDone.day, reps))}/>
+            </div>}
             <div className={`player-rest-actions ${starting ? "is-starting" : ""}`}>
               {!starting && <button type="button" className="pixel-button" onClick={() => setTime((t) => ({ ...t, rest: t.rest + REST_MS, restLength: t.restLength + REST_MS }))}>+{REST_MS / 1000} SEC</button>}
               <button type="button" className="pixel-cta player-go" onClick={endRest}>{starting ? "START NOW ▶" : "SKIP REST ▶"}</button>
