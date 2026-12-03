@@ -217,10 +217,14 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   // A one-side-at-a-time move is done right side first, then left: 0 on the first side, 1 during the
   // short countdown to change over (no rest, the clock restarts for the second side), 2 on the second.
   const [sideStage, setSideStage] = useState(0);
+  // For a move with variants (an easier or harder way), the one picked, by day; the first by default.
+  const [variants, setVariants] = useState({});
   useWakeLock(!finished);
 
   const move = moves[index];
   const next = moves[index + 1];
+  const variant = variants[move.day] || 0;
+  const art = move.variants ? move.variants[variant][1] : move.art;
   const secondSide = sideStage > 0, switching = sideStage === 1;
   const sideName = move.sides ? `${secondSide ? "LEFT" : "RIGHT"} ${move.sides.toUpperCase()}` : null;
   // A rest (not the opening countdown) always follows finishing the move before it: its reps can be logged now.
@@ -362,7 +366,11 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
             <span className="move-number">{starting ? "FIRST UP · " : resting ? "UP NEXT · " : ""}MOVE {index + 1} / {moves.length}{move.day === day && <i>NEW</i>}</span>
             <button type="button" className="player-sound" aria-pressed={sound} onClick={toggleSound}>{sound ? "♪ SOUND ON" : "♪ SOUND OFF"}</button>
           </div>
-          <div className={`player-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art} mirror={secondSide}/></div>
+          <div className={`player-art ${hasMoveArt(art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={art} mirror={secondSide}/></div>
+          {move.variants && <div className="player-variants" role="group" aria-label={`How to do ${move.name}`}>
+            {move.variants.map(([label], i) => <button key={label} type="button" className="pixel-button" aria-pressed={i === variant}
+              onClick={() => setVariants((v) => ({ ...v, [move.day]: i }))}>{label}</button>)}
+          </div>}
           <h2 id="pixel-run-title">{move.name}{sideName && !resting && <i className="player-side">{sideName}</i>}</h2>
           <p className="player-meta">{move.focus.toUpperCase()}</p>
           <p className="player-cue">{move.cue}</p>

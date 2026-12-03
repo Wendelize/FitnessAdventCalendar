@@ -198,6 +198,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .player-art .move-loop svg{display:block;max-width:none;height:auto;animation:px-frames var(--fdur) steps(var(--frames)) infinite}
 .is-paused .player-art svg{animation-play-state:paused}
 .move-loop.is-mirrored{transform:scaleX(-1)}
+.player-variants{display:flex;gap:8px;margin:-4px 0 12px}
+.player-variants .pixel-button{flex:1;padding:7px 6px 6px;font-size:7px;line-height:1.4}
+.player-variants .pixel-button[aria-pressed="true"]{background:#ffd54a}
 .player-side{display:inline-block;margin-left:8px;padding:3px 6px 2px;background:#ffd54a;color:#1a2440;font:700 9px "Silkscreen",monospace;letter-spacing:.5px;font-style:normal;text-shadow:none;vertical-align:middle}
 .player-card h2{margin:0 0 6px;font:400 16px/1.35 "Press Start 2P",monospace;text-shadow:2px 2px #0b1226}
 .player-meta{margin:0;color:#9fd3f0;font:700 9px "Silkscreen",monospace;letter-spacing:.5px}
