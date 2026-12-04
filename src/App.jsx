@@ -19,7 +19,7 @@ const HOLDS = new Set(["Side plank", "Plank"]);
 const exercises = [
   ["Dead bug", "Core", 2, "Lie on your back with knees and hands up, palms pressing lightly into your knees. Hold that press on one side while the other arm and leg slowly reach out long. Keep your lower back on the floor, come back, and switch sides.", "dead-bug"],
   ["Squats", "Leg strength", 2, "Sit your hips back and down with your chest lifted, then drive through your feet to stand.", "squats"],
-  ["Side plank", "Core", 1, "Support yourself on one forearm or hand and hold your body in one long, straight line.", "side-plank"],
+  ["Side plank", "Core", 1, "Support yourself on one forearm or hand and hold your body in one long, straight line.", "side-plank", { sides: "side" }],
   ["Push-ups", "Upper body", 2, "From a high plank, lower your chest by bending your elbows, then press the floor away to return.", "push-ups"],
   ["Leg drops", "Core", 2, "Lie with legs raised, lower them together until just above the floor, then lift them back up without arching your lower back. If this is too hard, only lower one leg at a time.", "leg-drops",
     { variants: [["BOTH LEGS", "leg-drops"], ["ONE LEG · EASIER", "leg-drops-single"]] }],
