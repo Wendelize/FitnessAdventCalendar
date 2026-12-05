@@ -126,11 +126,12 @@ export function markOpened(progress, day) {
   return progress.opened.includes(day) ? progress : { ...progress, opened: [...progress.opened, day] };
 }
 
-// The reps to suggest for a move: what was logged for it on the latest earlier day.
-function lastReps(progress, day, moveDay) {
+// What was logged for a move on the latest earlier day's workout: its reps (what a new tick starts
+// from, and what the player shows as last time), or for a hold, the seconds it was held.
+export function lastLogged(progress, day, moveDay, key = "reps") {
   for (let d = day - 1; d >= moveDay; d -= 1) {
-    const reps = moveLog(progress, d, moveDay)?.reps;
-    if (reps != null) return reps;
+    const value = moveLog(progress, d, moveDay)?.[key];
+    if (value != null) return value;
   }
   return null;
 }
@@ -140,7 +141,7 @@ function lastReps(progress, day, moveDay) {
 export function markMoveDone(progress, day, moveDay, today = day) {
   const workout = workoutOf(progress, day);
   if (workout.moves[moveDay]) return progress;
-  return withWorkout(progress, day, { ...workout, on: today, moves: { ...workout.moves, [moveDay]: { reps: lastReps(progress, day, moveDay) } } });
+  return withWorkout(progress, day, { ...workout, on: today, moves: { ...workout.moves, [moveDay]: { reps: lastLogged(progress, day, moveDay) } } });
 }
 
 export function setReps(progress, day, moveDay, reps) {

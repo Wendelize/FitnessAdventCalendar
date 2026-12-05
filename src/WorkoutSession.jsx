@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
-import { finishWorkout, isMoveDone, markMoveDone, moveLog, movesDone, setReps } from "./progress.js";
+import { finishWorkout, isMoveDone, lastLogged, markMoveDone, moveLog, movesDone, setReps } from "./progress.js";
 
 // Doing the day's workout: first pick the order of the moves, then exercise mode shows one move at
 // a time, after a short countdown to get into position. Each move's time is tracked (there is no
@@ -232,6 +232,13 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   const restSeconds = Math.max(0, Math.ceil(time.rest / 1000));
   const isDone = (moveDay) => isMoveDone(progress, day, moveDay);
   const doneCount = moves.filter((m) => isDone(m.day)).length;
+  // What a move came to last time it was done, in an earlier day's workout: its reps, or for a hold, how long.
+  const lastTime = (m) => {
+    const value = lastLogged(progress, day, m.day, m.hold ? "seconds" : "reps");
+    if (value == null) return null;
+    return m.hold ? `${clock(value)} HELD` : `${value} ${value === 1 ? "REP" : "REPS"}`;
+  };
+  const currentLast = lastTime(move);
 
   // The clocks run on real elapsed time, so a throttled background tab or a locked phone keeps counting.
   // A rest or the side-switch countdown counts down; a move counts up.
@@ -335,10 +342,11 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
         </section>
         <ol className="order-list finish-list">
           {moves.map((m, i) => {
-            const done = isDone(m.day);
+            const done = isDone(m.day), last = lastTime(m);
             return <li key={m.day} className={`order-row ${done ? "is-done" : "is-skipped"}`}>
               <b className="order-pos">{pad(i + 1)}</b>
               <div className="order-info"><h3>{m.name}</h3><span>{done ? (m.hold ? "HELD" : "DONE") : "SKIPPED"}{moveTimes[m.day] >= 1000 && ` · ${elapsed(moveTimes[m.day])}`}</span>
+                {last && <small className="finish-last">LAST TIME · {last}</small>}
                 {done && !m.hold && <RepsInput name={m.name} value={moveLog(progress, day, m.day)?.reps ?? null} onChange={(reps) => update((p) => setReps(p, day, m.day, reps))}/>}
               </div>
               <b className="finish-mark" aria-hidden="true">{done ? "✓" : "–"}</b>
@@ -372,7 +380,7 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
               onClick={() => setVariants((v) => ({ ...v, [move.day]: i }))}>{label}</button>)}
           </div>}
           <h2 id="pixel-run-title">{move.name}{sideName && !resting && <i className="player-side">{sideName}</i>}</h2>
-          <p className="player-meta">{move.focus.toUpperCase()}</p>
+          <p className="player-meta">{move.focus.toUpperCase()}{currentLast && <> · <b>LAST TIME {currentLast}</b></>}</p>
           <p className="player-cue">{move.cue}</p>
         </section>
         {resting
