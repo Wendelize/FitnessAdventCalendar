@@ -8,7 +8,7 @@ import { finishWorkout, isMoveDone, lastLogged, markMoveDone, moveLog, movesDone
 
 const REST_MS = 20000;
 const COUNTDOWN_MS = 10000;
-const SWITCH_MS = 5000; // time to change sides on a one-side-at-a-time move
+const SWITCH_MS = 10000; // time to change sides on a one-side-at-a-time move
 const pad = (value) => String(value).padStart(2, "0");
 const clock = (seconds) => `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
 const elapsed = (ms) => clock(Math.floor(ms / 1000));
