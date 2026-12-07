@@ -225,6 +225,7 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   const next = moves[index + 1];
   const variant = variants[move.day] || 0;
   const art = move.variants ? move.variants[variant][1] : move.art;
+  const arts = move.arts || [art]; // a move in several parts shows them all
   const secondSide = sideStage > 0, switching = sideStage === 1;
   const sideName = move.sides ? `${secondSide ? "LEFT" : "RIGHT"} ${move.sides.toUpperCase()}` : null;
   // A rest (not the opening countdown) always follows finishing the move before it: its reps can be logged now.
@@ -374,7 +375,9 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
             <span className="move-number">{starting ? "FIRST UP · " : resting ? "UP NEXT · " : ""}MOVE {index + 1} / {moves.length}{move.day === day && <i>NEW</i>}</span>
             <button type="button" className="player-sound" aria-pressed={sound} onClick={toggleSound}>{sound ? "♪ SOUND ON" : "♪ SOUND OFF"}</button>
           </div>
-          <div className={`player-art ${hasMoveArt(art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={art} mirror={secondSide} paused={paused}/></div>
+          <div className={`player-art ${hasMoveArt(art) ? "has-frames" : ""} ${arts.length > 1 ? "has-many" : ""}`}>
+            {arts.map((a) => <PixelMoveArt key={a} day={move.day} art={a} mirror={secondSide} paused={paused}/>)}
+          </div>
           {move.variants && <div className="player-variants" role="group" aria-label={`How to do ${move.name}`}>
             {move.variants.map(([label], i) => <button key={label} type="button" className="pixel-button" aria-pressed={i === variant}
               onClick={() => setVariants((v) => ({ ...v, [move.day]: i }))}>{label}</button>)}

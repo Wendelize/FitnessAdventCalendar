@@ -15,7 +15,8 @@ const HOLDS = new Set(["Side plank", "Plank"]);
 // The fifth entry names the move's illustration in moveArt.js. The sixth, if any, says how the move
 // is done in exercise mode: `sides` ("leg" or "side") is a move done one side at a time, so the player
 // splits it into a right and a left half with no rest in between; `variants` lists the ways it can be
-// done, each with a label and its own illustration, for a toggle in the player (the first is the default).
+// done, each with a label and its own illustration, for a toggle in the player (the first is the default);
+// `arts` lists several illustrations the player shows side by side (the fifth entry is the one for lists).
 const exercises = [
   ["Dead bug", "Core", 2, "Lie on your back with knees and hands up, palms pressing lightly into your knees. Hold that press on one side while the other arm and leg slowly reach out long. Keep your lower back on the floor, come back, and switch sides.", "dead-bug"],
   ["Squats", "Leg strength", 2, "Sit your hips back and down with your chest lifted, then drive through your feet to stand.", "squats"],
@@ -42,7 +43,8 @@ const exercises = [
     { variants: [["ON A WALL", "shoulder-push-ups-wall"], ["ON THE FLOOR · HARDER", "shoulder-push-ups-floor"]] }],
   ["Pulldowns", "Back & shoulders", 2, "Hold a kitchen towel or resistance band overhead and pull your elbows down toward your sides with controlled shoulders, then raise with control again.", "pulldowns"],
   ["Worm", "Full body", 2, "From standing, place your hands down on the floor, walk them forward into a plank, then walk them back toward your feet and stand up.", "worm"],
-  ["Rubber-band kicks", "Hips & glutes", 2, "With a band around your lower calves, balance on one leg and move the other straight leg forward, sideways, and backward.", "rubber-band-kicks", { sides: "leg" }],
+  ["Rubber-band kicks", "Hips & glutes", 2, "With a band around your lower calves, balance on one leg and move the other straight leg forward, sideways, and backward.", "rubber-band-kicks-forward",
+    { sides: "leg", arts: ["rubber-band-kicks-forward", "rubber-band-kicks-side", "rubber-band-kicks-back"] }],
 ].map(([name, focus, minutes, cue, art, how = {}], i) => ({ day: i + 1, name, focus, minutes, cue, art, hold: HOLDS.has(name), ...how }));
 
 // The preview controls (fake date, unlock all, reset) exist only in `npm run dev`; Vite strips them from the build.
