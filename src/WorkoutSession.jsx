@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
 import { finishWorkout, isMoveDone, lastLogged, markMoveDone, moveLog, movesDone, setReps } from "./progress.js";
-import { audioContext, beep, readSound, writeSound } from "./sounds.js";
+import { audioContext, beep, placeSound, readSound, shuffleSound, sortSound, writeSound } from "./sounds.js";
 
 // Doing the day's workout: first pick the order of the moves, then exercise mode shows one move at
 // a time, after a short countdown to get into position. Each move's time is tracked (there is no
@@ -61,6 +61,7 @@ function useDragOrder(days, onDrop, scrollRef, listRef) {
   function start(event, day) {
     if (event.button !== 0) return;
     event.preventDefault();
+    if (readSound()) audioContext(); // open the audio on the press, so the drop can be heard
     const row = rows.current[day];
     const from = days.indexOf(day);
     drag.current = { day, from, target: from, y: event.clientY, grabY: event.clientY - row.getBoundingClientRect().top };
@@ -96,7 +97,9 @@ export function WorkoutOrder({ moves, day, setOrder, start }) {
   const listRef = useRef(null);
   const days = moves.map((move) => move.day);
   const inCalendarOrder = days.every((d, i) => d === i + 1);
-  const { rows, dragging, start: startDrag } = useDragOrder(days, (next, movedDay) => { setOrder(next); setMoved({ day: movedDay }); }, scrollRef, listRef);
+  // Every change of order has its sound (if sound is on): a scramble, a run up the scale, a plip-plop.
+  const play = (sound) => { if (readSound()) sound(); };
+  const { rows, dragging, start: startDrag } = useDragOrder(days, (next, movedDay) => { setOrder(next); setMoved({ day: movedDay }); play(placeSound); }, scrollRef, listRef);
 
   // Keyboard reordering: arrow keys on a focused grip move its row, and focus stays with it.
   useEffect(() => { if (moved?.byKey) grips.current[moved.day]?.focus(); }, [moved]);
@@ -110,6 +113,7 @@ export function WorkoutOrder({ moves, day, setOrder, start }) {
     [next[from], next[to]] = [next[to], next[from]];
     setOrder(next);
     setMoved({ day: moveDay, byKey: true });
+    play(placeSound);
   }
 
   function go() {
@@ -123,8 +127,8 @@ export function WorkoutOrder({ moves, day, setOrder, start }) {
         <h2 id="pixel-run-title">Your order</h2>
         <p>You'll do the moves top to bottom, one at a time. Drag them by the grip to reorder, or shuffle them.</p>
         <div className="order-tools">
-          <button type="button" className="pixel-button" onClick={() => { setOrder(shuffled(days)); setMoved(null); }} disabled={days.length < 2}>SHUFFLE</button>
-          <button type="button" className="pixel-button" onClick={() => { setOrder(days.slice().sort((a, b) => a - b)); setMoved(null); }} disabled={inCalendarOrder}>CALENDAR ORDER</button>
+          <button type="button" className="pixel-button" onClick={() => { setOrder(shuffled(days)); setMoved(null); play(shuffleSound); }} disabled={days.length < 2}>SHUFFLE</button>
+          <button type="button" className="pixel-button" onClick={() => { setOrder(days.slice().sort((a, b) => a - b)); setMoved(null); play(sortSound); }} disabled={inCalendarOrder}>CALENDAR ORDER</button>
         </div>
       </section>
       <ol className={`order-list ${dragging ? "is-sorting" : ""}`} ref={listRef} aria-label="Workout order">

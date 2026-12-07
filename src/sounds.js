@@ -52,3 +52,32 @@ export function beep(kind) {
     note(ctx, 440);
   }
 }
+
+// Shuffling the order: a scramble of random notes, landing on a high one.
+const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+export function shuffleSound() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  let last = -1;
+  for (let i = 0; i < 9; i += 1) {
+    const pick = (last + 1 + Math.floor(Math.random() * (SCALE.length - 1))) % SCALE.length; // never the same twice running
+    last = pick;
+    note(ctx, SCALE[pick], { at: i * 0.04, length: 0.05, volume: 0.06 });
+  }
+  note(ctx, 1568, { at: 0.38, length: 0.16, volume: 0.07 });
+}
+
+// Back in calendar order: the same notes, now in order, up the scale.
+export function sortSound() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  SCALE.forEach((freq, i) => note(ctx, freq, { at: i * 0.04, length: 0.06, volume: 0.06 }));
+}
+
+// A move put down in a new place: a quick high-low "plip-plop".
+export function placeSound() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  note(ctx, 988, { length: 0.06, volume: 0.07 });
+  note(ctx, 659, { at: 0.07, length: 0.1, volume: 0.07 });
+}
