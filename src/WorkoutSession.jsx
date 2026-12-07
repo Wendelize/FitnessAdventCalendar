@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
 import { finishWorkout, isMoveDone, lastLogged, markMoveDone, moveLog, movesDone, setReps } from "./progress.js";
+import { audioContext, beep, readSound, writeSound } from "./sounds.js";
 
 // Doing the day's workout: first pick the order of the moves, then exercise mode shows one move at
 // a time, after a short countdown to get into position. Each move's time is tracked (there is no
@@ -150,40 +151,6 @@ export function WorkoutOrder({ moves, day, setOrder, start }) {
 
 // --- exercise mode -----------------------------------------------------------------------------
 
-// One AudioContext for the beeps, opened on a tap (see go above) and reused.
-let audio = null;
-export function audioContext() {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return null;
-  try {
-    audio ??= new AudioCtx();
-    if (audio.state === "suspended") audio.resume().catch(() => {});
-  } catch { return null; }
-  return audio;
-}
-
-// Square-wave chiptune beeps: a short tick for the last seconds of a rest, a rising pair when the next move starts.
-export function beep(kind) {
-  const ctx = audioContext();
-  if (!ctx) return;
-  const notes = kind === "go" ? [[660, 0], [990, 0.14]] : [[440, 0]];
-  for (const [freq, at] of notes) {
-    const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + at;
-    osc.type = "square";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.07, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.13);
-  }
-}
-
-const SOUND_KEY = "fitness-advent-sound";
-export function readSound() {
-  try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch { return true; }
-}
-
 // Keep the screen on while working out (the phone is usually on the floor, out of reach).
 function useWakeLock(active) {
   useEffect(() => {
@@ -322,7 +289,7 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (sound && (resting || switching) && !paused && restSeconds > 0 && restSeconds <= 3) beep("tick");
+    if (sound && (resting || switching) && !paused && restSeconds > 0 && restSeconds <= 3) beep("count");
   }, [restSeconds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Leaving mid-workout (back gesture, Escape, or the close button) asks first.
@@ -345,7 +312,7 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   function toggleSound() {
     const on = !sound;
     setSound(on);
-    try { localStorage.setItem(SOUND_KEY, on ? "on" : "off"); } catch { /* private mode: just this session */ }
+    writeSound(on);
     if (on) audioContext();
   }
 

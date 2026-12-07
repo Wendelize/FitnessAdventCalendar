@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
-import { audioContext, beep, readSound, RepsInput } from "./WorkoutSession.jsx";
+import { audioContext, beep, readSound } from "./sounds.js";
+import { RepsInput } from "./WorkoutSession.jsx";
 import {
   isOnTime, isRescueRepsDone, logRescueReps, rescueLogged, rescueOf, rescueTarget, setRescueFactor, setRescueReps, startRescue, undoRescueReps,
 } from "./progress.js";
