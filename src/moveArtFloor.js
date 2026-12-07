@@ -4,7 +4,7 @@
 
 import {
   canvas, side, lerp, reach, sweep, hold, repLoop, alternatingLoop,
-  limb, torso, hand, shift, mat, floor, head, bend, chair, wallBehind, angleOf,
+  limb, torso, hand, shift, mat, floor, head, bend, chair, wallBehind, angleOf, iso, isoFloor, isoSlab,
 } from "./moveRig.js";
 
 // A face-up head lying on the mat at the head end (left) of a body, seen in profile.
@@ -64,25 +64,26 @@ function legDropsPose(tNear, tFar) {
 }
 
 // --- Window wiper ----------------------------------------------------------------------------------
-// Seen from the feet, a little from above: on the back with the arms out wide and the legs raised, the
-// legs sweep down to one side like a wiper blade, stop short of the floor, come back up and sweep to
-// the other side. Straight up they point at the viewer, so they look short, with the soles showing.
+// Isometric, from above one corner of the mat: on the back with the head up-left and the hips
+// down-right, arms out wide, the raised legs sweep down toward the viewer's side like a wiper blade,
+// stop short of the mat, come back up and sweep away to the other side.
 function windowWiperPose(t) {
   const c = canvas();
-  c.rect(2, 21, 52, 3, "m");
-  const cx = 28;
-  head(c, cx + 1, 5, null, -90, { tail: [[cx - 2, 1], [cx - 3, 0]] }); // face up, ponytail spread on the mat beyond the crown
-  c.rect(cx - 6, 9, 14, 2, "r"); // shoulders
-  c.rect(cx - 4, 9, 10, 9, "r"); // chest, foreshortened
-  limb(c, [cx - 6, 9], [cx - 14, 13], "r"); hand(c, [cx - 16, 14]); // arms out in a T, palms on the mat
-  limb(c, [cx + 6, 9], [cx + 14, 13], "r"); hand(c, [cx + 16, 14]);
-  c.rect(cx - 4, 17, 10, 4, "n"); // hips
-  const tilt = 75 * t; // degrees from straight up; the sign picks the side
-  const len = 9 + 7 * Math.abs(Math.sin((tilt * Math.PI) / 180));
-  [cx - 2, cx + 2].forEach((hx) => {
-    const ankle = reach(hx, 19, -90 + tilt, len);
-    limb(c, [hx, 19], ankle, "n");
-    c.rect(ankle[0] - 1, ankle[1] - 1, 4, 3, "h"); // soles toward the viewer
+  const p = iso(27, 13);
+  isoFloor(c, p, -15, 11, -8, 7);
+  // Face up: the ponytail lies on the mat beyond the crown.
+  head(c, ...p(-10, 0, 3), null, 150, { tail: [p(-13, 0, 0), p(-14, 0, 0), p(-15, 1, 0)].map(([x, y]) => [x, y - 1]) });
+  isoSlab(c, p, -5, 5, -3, 3, 2, "r"); // torso lying flat
+  isoSlab(c, p, 4, 7, -3, 3, 2, "n"); // hips
+  limb(c, p(-4, -3, 2), p(-4, -10, 1), "R"); hand(c, p(-4, -11, 1), true); // far arm, out on the mat
+  limb(c, p(-4, 3, 2), p(-4, 10, 1), "r"); hand(c, p(-4, 11, 1)); // near arm
+  const tilt = (75 * t * Math.PI) / 180; // from straight up; positive sweeps toward the viewer
+  [-1.5, 1.5].forEach((y) => {
+    const hip = [6, y, 2];
+    const ankle = [hip[0], hip[1] + 13 * Math.sin(tilt), hip[2] + 13 * Math.cos(tilt)];
+    limb(c, p(...hip), p(...ankle), "n");
+    const [sx, sy] = p(...ankle);
+    c.rect(sx - 1, sy - 1, 4, 2, "h"); // soles
   });
   return c.rows();
 }
@@ -93,23 +94,36 @@ const wiperLoop = () => [...hold(2, 0), ...sweep(5, 0, 1), ...hold(2, 1), ...swe
 // the hands are together and the torso turns them from one side to the other.
 function russianTwistPose(t) {
   const c = canvas();
-  mat(c);
-  const cx = 28, turn = Math.round(2 * t);
-  c.rect(cx - 4 + turn, 8, 9, 10, "r"); // torso, leaning back so it looks a little short
-  c.rect(cx - 4, 17, 9, 4, "n"); // hips on the mat
-  head(c, cx + 1 + turn, 4, null, -90);
-  // Legs: the thighs come up toward the viewer (so they look short and wide), the knees high,
-  // the shins hanging down to the feet, which hover off the mat.
-  [cx - 3, cx + 3].forEach((x) => {
-    c.line(x - 1, 18, x - 1, 12, "n", 3);
-    c.rect(x - 2, 11, 5, 3, "n"); // knee
-    limb(c, [x - 1, 13], [x - 1, 18], "N");
-    c.rect(x - 2, 19, 5, 2, "h");
-  });
-  const hands = [cx + Math.round(9 * t), 11];
-  limb(c, [cx - 3 + turn, 9], hands, "r");
-  limb(c, [cx + 3 + turn, 9], hands, "r");
-  c.rect(hands[0] - 1, hands[1] - 1, 4, 3, "s");
+  const p = iso(25, 18);
+  isoFloor(c, p, -7, 11, -6, 5);
+  // Sitting facing down-right, leaning back; the twist turns the shoulders around the spine.
+  const hip = [0, 0, 2], shoulderAt = [-3, 0, 10];
+  const turn = (-50 * t * Math.PI) / 180; // the shoulders' turn: positive t brings the hands to the near side
+  const shoulder = (s) => [shoulderAt[0] - Math.sin(turn) * 2.5 * s, Math.cos(turn) * 2.5 * s, shoulderAt[2]];
+  const theta = (-60 * t * Math.PI) / 180;
+  const hands = [-1 + 7 * Math.cos(theta), 7 * Math.sin(theta), 8];
+  const leg = (s, far) => {
+    const knee = [6, s * 2.5, 9], foot = [10, s * 2.5, 4];
+    const col = side(far, "n", "N");
+    limb(c, p(0, s * 1.5, 2), p(...knee), col);
+    limb(c, p(...knee), p(...foot), col);
+    const [fx, fy] = p(...foot);
+    c.rect(fx, fy + 1, 3, 2, side(far, "h", "H"));
+  };
+  const arm = (s, far) => {
+    const col = side(far, "r", "R");
+    limb(c, p(...shoulder(s)), p(...hands), col);
+  };
+  // Painter's order: the far arm and leg, the body, the near leg, then the near arm and the hands.
+  arm(-1, true);
+  leg(-1, true);
+  torso(c, p(...hip), p(...shoulderAt));
+  isoSlab(c, p, -1, 2, -2, 2, 2, "n");
+  head(c, ...p(-4, 0, 14), 30, -90);
+  leg(1, false);
+  arm(1, false);
+  const [hx, hy] = p(...hands);
+  c.rect(hx - 1, hy, 4, 2, "s");
   return c.rows();
 }
 const twistLoop = () => [...sweep(5, 0, 1), ...hold(2, 1), ...sweep(5, 1, 0), ...sweep(5, 0, -1), ...hold(2, -1), ...sweep(5, -1, 0)].map(russianTwistPose);
@@ -160,8 +174,9 @@ function hotPotatoPose(t) {
   c.rect(hip[0] - 1, hip[1] - 1, 4, 4, "n");
   // Head resting on the arm, face to the viewer; the ponytail falls behind onto the floor.
   head(c, 11, 17, null, 180, { tail: [[8, 19], [7, 20], [6, 21], [5, 21]] });
-  limb(c, [18, 18], [23, 21], "r"); // top arm, hand on the floor in front
-  hand(c, [24, 21]);
+  limb(c, [18, 17], [23, 13], "r"); // top arm, elbow up and the hand resting on the hip
+  limb(c, [23, 13], [28, 15], "r");
+  hand(c, [29, 15]);
   const deg = lerp(2, -52, t);
   const ankle = reach(...hip, deg, 16);
   limb(c, hip, ankle, "n");
@@ -181,7 +196,7 @@ function dipsPose(t) {
   const shoulder = [30, Math.round(lerp(7, 11, t))];
   const ankle = [11, 21];
   const leg = (far) => {
-    const knee = bend(hip, ankle, 9, 9, -1);
+    const knee = bend(hip, ankle, 9, 9, 1); // knee up
     const col = side(far, "n", "N");
     limb(c, shift(hip, far), shift(knee, far), col);
     limb(c, shift(knee, far), shift(ankle, far), col);
@@ -210,7 +225,7 @@ function backRaisePose(t, sideTurn) {
   const c = canvas();
   mat(c);
   const hip = [31, 20];
-  const torsoDeg = lerp(180, 150, t);
+  const torsoDeg = lerp(180, 208, t); // past 180 is up: the chest and head lift off the mat
   const shoulder = reach(...hip, torsoDeg, 11);
   const headAt = reach(...shoulder, torsoDeg, 5);
   // The twist shows in the elbows: the one turning toward the viewer drops, the other rises.
@@ -232,7 +247,7 @@ function backRaisePose(t, sideTurn) {
   torso(c, hip, shoulder);
   c.rect(hip[0] - 1, hip[1] - 1, 4, 4, "n");
   const [hx, hy] = headAt;
-  head(c, hx, hy, torsoDeg - 90, torsoDeg, { tail: [[hx + 3, hy - 3], [hx + 4, hy - 3], [hx + 5, hy - 2], [hx + 6, hy - 2], [hx + 7, hy - 2]] });
+  head(c, hx, hy, 90 + (torsoDeg - 180) * 0.5, torsoDeg, { tail: [[hx + 3, hy - 3], [hx + 4, hy - 3], [hx + 5, hy - 2], [hx + 6, hy - 2], [hx + 7, hy - 2]] });
   leg(false); arm(false);
   return c.rows();
 }
@@ -310,10 +325,10 @@ function pikePushUpPose(t) {
   const shoulder = [Math.round(lerp(28, 28, t)), Math.round(lerp(13, 16, t))];
   const leg = (far) => {
     limb(c, shift(hip, far), shift(ankle, far), side(far, "n", "N"));
-    flatShoe(c, shift(ankle, far), far, -1);
+    flatShoe(c, shift(ankle, far), far, 1); // toes toward the hands
   };
   const arm = (far) => {
-    const elbow = bend(shoulder, hands, 6, 6, 1);
+    const elbow = bend(shoulder, hands, 6, 6, -1); // elbows back, toward the feet
     const col = side(far, "r", "R");
     limb(c, shift(shoulder, far), shift(elbow, far), col);
     limb(c, shift(elbow, far), shift(hands, far), col);

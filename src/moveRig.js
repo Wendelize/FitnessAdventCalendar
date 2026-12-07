@@ -181,6 +181,20 @@ export function holdLoop(pose) {
   });
 }
 
+// --- Isometric view ---------------------------------------------------------------------------------
+// A 3D point (x forward-right, y forward-left, z up, in pixels) projected onto the frame with its
+// origin at screen (ox, oy): +x runs down-right, +y down-left, +z straight up. Things with a larger
+// x + y are nearer the viewer, so they are drawn later.
+export const iso = (ox, oy) => (x, y, z) => [Math.round(ox + (x - y) * 0.866), Math.round(oy + (x + y) * 0.5 - z)];
+// A filled patch of the floor from x0..x1 by y0..y1, seen in that projection.
+export function isoFloor(c, p, x0, x1, y0, y1, col = "m") {
+  for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) c.rect(...p(x, y, 0), 2, 1, col);
+}
+// A filled slab at height z, the same way: a torso or a pelvis seen from above and the side.
+export const isoSlab = (c, p, x0, x1, y0, y1, z, col) => {
+  for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) c.rect(...p(x, y, z), 2, 1, col);
+};
+
 // --- Props -----------------------------------------------------------------------------------------
 // A kitchen chair seen from the side, its seat at seatY, standing on the floor with its back at the
 // right (dir 1) or the left (dir -1) of x, the seat's near edge.

@@ -123,8 +123,9 @@ function wallPushUpPose(t) {
   floor(c);
   wallSide(c, 44);
   const hands = [42, 12];
-  const ankle = [22, 22], knee = [22, 17];
+  const ankle = [22, 22];
   const hip = [Math.round(lerp(22, 24, t)), 12];
+  const knee = [Math.round((hip[0] + ankle[0]) / 2), 17]; // legs straight, leaning a little toward the wall
   const shoulder = [Math.round(lerp(31, 36, t)), Math.round(lerp(9, 10, t))];
   const torsoDeg = angleOf(hip, shoulder);
   const arm = (far) => {
@@ -156,27 +157,26 @@ function turningTorsoPose(t, sideUp) {
   floor(c);
   const cx = 28;
   const dir = sideUp === 0 ? 1 : -1; // which side the knee comes up on (screen right for 0)
-  const lean = Math.round(2 * t) * dir;
   const hipY = 15;
   // The standing leg.
   limb(c, [cx - dir * 2, hipY], [cx - dir * 2, 21], "n");
   c.rect(cx - dir * 2 - 1, 22, 4, 2, "h");
-  // The lifting leg: the knee rises toward the elbow, the shin hangs.
-  const knee = [cx + dir * 2 + Math.round(lerp(0, 1, t) * dir), Math.round(lerp(hipY, 11, t))];
-  const ankle = [knee[0], Math.round(lerp(21, 16, t))];
+  // The lifting leg: the knee rises high toward the elbow, the shin hangs.
+  const knee = [cx + dir * 2 + Math.round(lerp(0, 1, t) * dir), Math.round(lerp(hipY, 8, t))];
+  const ankle = [knee[0], Math.round(lerp(21, 14, t))];
   limb(c, [cx + dir * 2, hipY], knee, "n");
   limb(c, knee, ankle, "n");
   c.rect(knee[0] - 1, ankle[1] + 1, 4, 2, "h");
-  c.rect(cx - 2 + lean, 7, 6, 8, "r"); // torso, leaning toward the knee
+  c.rect(cx - 2, 7, 6, 8, "r"); // torso: it turns, it doesn't lean
   c.rect(cx - 2, 14, 6, 2, "n");
-  head(c, cx + 1 + lean, 4, null, -90);
-  // Arms: hands behind the head, elbows out; the elbow across from the knee swings down toward it.
+  head(c, cx + 1, 4, null, -90);
+  // Arms: hands behind the head, elbows out; the elbow across from the knee turns down to meet it.
   const arm = (s) => {
-    const shoulder = [cx + s * 3 + lean, 8];
+    const shoulder = [cx + s * 3, 8];
     const across = s === -dir;
-    const elbow = across ? [Math.round(lerp(cx + s * 7, cx + dir * 1, t)) + lean, Math.round(lerp(4, 10, t))] : [cx + s * 7 + lean, 4];
+    const elbow = across ? [Math.round(lerp(cx + s * 7, cx + dir * 1, t)), Math.round(lerp(4, 8, t))] : [cx + s * 7, 4];
     limb(c, shoulder, elbow, "r");
-    limb(c, elbow, [cx + s * 3 + lean, 2], "r");
+    limb(c, elbow, [cx + s * 3, 2], "r");
   };
   arm(-1); arm(1);
   return c.rows();
@@ -191,10 +191,9 @@ function pulldownPose(t) {
   const cx = 28;
   // Standing straight, feet a little apart.
   [[cx - 2, -1], [cx + 2, 1]].forEach(([x, o]) => { limb(c, [x, 15], [x + o, 21], "n"); c.rect(x + o - 1, 22, 4, 2, "h"); });
-  const hands = (s) => [cx + s * Math.round(lerp(7, 6, t)), Math.round(lerp(0, 6, t))];
+  const hands = (s) => [cx + s * Math.round(lerp(7, 6, t)), Math.round(lerp(0, 7, t))];
   const left = hands(-1), right = hands(1);
-  c.rect(left[0], left[1] + 1, right[0] - left[0] + 2, 1, "b"); // the band, behind the head when pulled down
-  c.rect(cx - 3, 7, 8, 8, "r");
+  c.rect(cx - 2, 7, 6, 8, "r"); // torso, as wide as the hips
   c.rect(cx - 2, 14, 6, 2, "n");
   head(c, cx + 1, 4, null, -90);
   [-1, 1].forEach((s) => {
@@ -205,6 +204,7 @@ function pulldownPose(t) {
     limb(c, elbow, h, "r");
     hand(c, h);
   });
+  c.rect(left[0] + 1, left[1] + 1, right[0] - left[0], 1, "b"); // the band, held in front all the way down
   return c.rows();
 }
 
@@ -227,12 +227,10 @@ function wormPose(key, stepLift = 0) {
     limb(c, shift(knee, far), shift(ankle, far), side(far, "n", "N"));
     plantedShoe(c, ankle, far);
   };
+  // Straight arms throughout: the hands walk, the elbows don't bend.
   const arm = (far) => {
     const h = far ? [hands[0] + 2, hands[1] - stepLift] : hands;
-    const col = side(far, "r", "R");
-    const elbow = bend(shoulder, h, 7, 7, 1);
-    limb(c, shift(shoulder, far), shift(elbow, far), col);
-    limb(c, shift(elbow, far), shift(h, far), col);
+    limb(c, shift(shoulder, far), shift(h, far), side(far, "r", "R"));
     hand(c, shift(h, far), far);
   };
   leg(true); arm(true);
@@ -266,13 +264,15 @@ function wormLoop() {
 
 // --- Rubber-band kicks -----------------------------------------------------------------------------
 // A band around the lower calves; balanced on one leg, the other straight leg kicks forward, out to
-// the side and back, each time against the band.
-const KICKS = [
-  { deg: 45, len: 11, toe: -45 }, // forward
-  { deg: 97, len: 6, toe: 90 }, // sideways: toward the viewer, so foreshortened, the sole showing
-  { deg: 140, len: 11, toe: 50 }, // back
-];
-function bandKickPose(kick, t) {
+// the side and back, each time against the band. Three loops, one per direction: the forward and
+// back kicks side-on, the side kick facing the viewer, so every kick is seen square on.
+// The band: a wrap around each calf, and the stretch between them.
+function bandBetween(c, standCalf, kickCalf) {
+  c.line(standCalf[0], standCalf[1], kickCalf[0], kickCalf[1], "b", 1);
+  c.rect(standCalf[0] - 1, standCalf[1] - 1, 4, 2, "b");
+  c.rect(kickCalf[0] - 1, kickCalf[1] - 1, 4, 2, "b");
+}
+function bandKickSidePose(deg, toe, t) {
   const c = canvas();
   floor(c);
   const hip = [26, 12], shoulder = [26, 7];
@@ -290,25 +290,34 @@ function bandKickPose(kick, t) {
   c.rect(hip[0] - 1, hip[1] - 1, 4, 3, "n");
   head(c, 26, 3, 0, -90);
   arm(false);
-  const deg = lerp(90, kick.deg, t), len = lerp(10, kick.len, t);
-  const ankle = reach(...hip, deg, len);
-  // The band: wrapped around the standing calf, stretched to the kicking leg.
-  const shin = reach(...hip, deg, len - 2);
-  c.line(25, 20, shin[0], shin[1], "b", 1);
-  c.rect(25, 19, 3, 2, "b");
-  if (kick === KICKS[1] && t > 0.3) {
-    c.line(hip[0] - 1, hip[1], ankle[0] - 1, ankle[1], "n", 4); // the leg comes at the viewer: wide and short
-    c.rect(ankle[0] - 2, ankle[1] + 1, 6, 3, "h"); // sole toward the viewer
-  } else {
-    limb(c, hip, ankle, "n");
-    airShoe(c, ankle, lerp(90, kick.toe, t), false);
-  }
-  if (t < 0.05) c.rect(25, 22, 6, 2, "h");
+  const kickDeg = lerp(90, deg, t);
+  const ankle = reach(...hip, kickDeg, 10);
+  limb(c, hip, ankle, "n");
+  airShoe(c, ankle, lerp(90, toe, t), false);
+  bandBetween(c, [25, 20], reach(...hip, kickDeg, 8));
   return c.rows();
 }
-function bandKickLoop() {
-  return KICKS.flatMap((kick) => [...hold(1, 0), ...sweep(4, 0, 1), ...hold(2, 1), ...sweep(4, 1, 0)].map((t) => bandKickPose(kick, t)));
+// Facing the viewer, the kicking leg lifts straight out to the side.
+function bandKickFrontPose(t) {
+  const c = canvas();
+  floor(c);
+  const cx = 28;
+  limb(c, [cx - 2, 15], [cx - 2, 21], "n"); // standing leg
+  c.rect(cx - 3, 22, 4, 2, "h");
+  // Arms a little out from the body for balance, hands by the hips.
+  limb(c, [cx - 3, 8], [cx - 6, 13], "r"); hand(c, [cx - 7, 14]);
+  limb(c, [cx + 3, 8], [cx + 6, 13], "r"); hand(c, [cx + 7, 14]);
+  c.rect(cx - 2, 7, 6, 8, "r");
+  c.rect(cx - 2, 14, 6, 2, "n");
+  head(c, cx + 1, 4, null, -90);
+  const deg = lerp(90, 40, t);
+  const ankle = reach(cx + 2, 15, deg, 7);
+  limb(c, [cx + 2, 15], ankle, "n");
+  c.rect(ankle[0], ankle[1] + 1, 4, 2, "h");
+  bandBetween(c, [cx - 2, 20], reach(cx + 2, 15, deg, 6));
+  return c.rows();
 }
+const kickLoop = (pose) => [...hold(2, 0), ...sweep(4, 0, 1), ...hold(3, 1), ...sweep(4, 1, 0)].map(pose);
 
 export const STANDING_LOOPS = {
   "single-leg-squat": { frameMs: 130, frames: repLoop(singleLegSquatPose) },
@@ -318,5 +327,7 @@ export const STANDING_LOOPS = {
   "turning-torso": { frameMs: 130, frames: alternatingLoop(turningTorsoPose) },
   pulldowns: { frameMs: 130, frames: repLoop(pulldownPose) },
   worm: { frameMs: 130, frames: wormLoop() },
-  "rubber-band-kicks": { frameMs: 130, frames: bandKickLoop() },
+  "rubber-band-kicks-forward": { frameMs: 130, frames: kickLoop((t) => bandKickSidePose(45, -45, t)) },
+  "rubber-band-kicks-side": { frameMs: 130, frames: kickLoop(bandKickFrontPose) },
+  "rubber-band-kicks-back": { frameMs: 130, frames: kickLoop((t) => bandKickSidePose(140, 50, t)) },
 };
