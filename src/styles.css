@@ -191,12 +191,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .player-card .move-number{color:#ffd54a}
 .player-sound{padding:4px 6px 3px;border:2px solid #f6ebc9;background:#15244a;color:#9fd3f0;font:700 8px "Silkscreen",monospace;letter-spacing:.5px;cursor:pointer}
 .player-sound[aria-pressed="false"]{color:#7a8bb0;text-decoration:line-through}
-.player-art{display:grid;place-items:center;height:150px;margin:12px 0;padding:10px;background:#d9e6ea;border:2px solid #f6ebc9;overflow:hidden}
-.player-art svg{height:120px;width:auto}
-.player-art.has-frames svg{width:100%;height:auto}
-.player-art .move-loop{width:100%;max-width:340px}
-.player-art.has-many{display:flex;gap:6px;align-items:center;justify-content:center}
-.player-art.has-many .move-loop{flex:1;min-width:0}
+/* The art window has a fixed height and each picture fills it (plain percentages of that fixed height,
+   which every engine resolves the same way); the SVG's own default fit (preserveAspectRatio "xMidYMid
+   meet") then scales the drawing to fit whole and centres it. Sizing the picture by its width instead
+   made it taller than the window on phones, so it was clipped and sat low. */
+.player-art{display:flex;justify-content:center;gap:6px;height:150px;margin:12px 0;padding:10px;background:#d9e6ea;border:2px solid #f6ebc9;overflow:hidden}
+.player-art>svg,.player-art .move-loop{flex:1 1 0;min-width:0;max-width:340px;height:100%}
+.player-art .move-loop svg{width:100%;height:100%}
 .move-loop.is-mirrored{transform:scaleX(-1)}
 .player-variants{display:flex;gap:8px;margin:-4px 0 12px}
 .player-variants .pixel-button{flex:1;padding:7px 6px 6px;font-size:7px;line-height:1.4}
