@@ -92,6 +92,16 @@ export function placeSound() {
   note(ctx, 659, { at: 0.07, length: 0.1, volume: 0.07 });
 }
 
+// Workout done: a rising fanfare onto a held chord, with a bass under it.
+export function fanfare() {
+  const ctx = audioContext();
+  if (!ctx) return;
+  const melody = [[392, 0], [523, 0.1], [659, 0.2], [784, 0.3], [659, 0.45], [784, 0.55]];
+  melody.forEach(([freq, at]) => note(ctx, freq, { at, length: 0.12, volume: 0.08 }));
+  [1047, 1319, 1568].forEach((freq) => note(ctx, freq, { at: 0.7, length: 0.9, volume: 0.05 }));
+  [[131, 0], [196, 0.3], [262, 0.7]].forEach(([freq, at]) => note(ctx, freq, { at, length: at < 0.7 ? 0.28 : 0.9, volume: 0.18, type: "triangle" }));
+}
+
 // Santa skiing down to the next gift, `ms` long: a whoosh of snow that swells as he picks up speed
 // and fades as he slows (his speed rises and falls in a straight line, see Santa.jsx), carving
 // left and right, with a shake of sleigh bells as he sets off. Plays only if the audio is already

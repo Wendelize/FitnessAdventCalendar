@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { Confetti } from "./Confetti.jsx";
 import { hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
 import { finishWorkout, isMoveDone, lastLogged, markMoveDone, moveLog, movesDone, setReps } from "./progress.js";
-import { audioContext, beep, placeSound, readSound, shuffleSound, sortSound, writeSound } from "./sounds.js";
+import { audioContext, beep, fanfare, placeSound, readSound, shuffleSound, sortSound, writeSound } from "./sounds.js";
 
 // Doing the day's workout: first pick the order of the moves, then exercise mode shows one move at
 // a time, after a short countdown to get into position. Each move's time is tracked (there is no
@@ -296,6 +297,10 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
     if (sound && (resting || switching) && !paused && restSeconds > 0 && restSeconds <= 3) beep("count");
   }, [restSeconds]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A workout with something done in it ends on a fanfare (and confetti, below).
+  const celebrate = finished && doneCount > 0;
+  useEffect(() => { if (celebrate && sound) fanfare(); }, [celebrate]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Leaving mid-workout (back gesture, Escape, or the close button) asks first.
   const leaveOk = () => finished || time.total < 5000 || window.confirm("End this workout? Moves you finished stay ticked off.");
   useEffect(() => {
@@ -322,6 +327,7 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
 
   if (finished) {
     return <>
+      {celebrate && <Confetti/>}
       <div className="pixel-run-body player-body">
         <section className="player-finish">
           <span className="hero-kicker">✦ DAY {pad(day)} {late ? "CAUGHT UP" : "COMPLETE"} ✦</span>

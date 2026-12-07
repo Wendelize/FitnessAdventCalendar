@@ -236,6 +236,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .player-next b{color:#15244a}
 .player-finish{padding:18px 14px;background:#1f3566;color:#fff6d6;border:3px solid #0b1226;box-shadow:4px 4px 0 #0b1226;text-align:center}
 .player-finish h2{margin:10px 0 14px;font:400 18px/1.35 "Press Start 2P",monospace;text-shadow:2px 2px #0b1226}
+.confetti{position:fixed;z-index:50;inset:0;width:100%;height:100%;pointer-events:none}
 .finish-list .is-skipped h3{color:#6d7f9c}
 .finish-mark{display:grid;place-items:center;width:34px;height:34px;border:3px solid #15244a;background:#fff;color:#6d7f9c;font:400 14px "Press Start 2P",monospace}
 .is-done .finish-mark{background:#47a568;color:#fff}
