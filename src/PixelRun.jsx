@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import slope from "./assets/pixel-run-slope.png";
 import { pixelRunTrail } from "./pixelRunTrail.js";
-import { isRescued, isWorkoutDone, movesDone, santaSpot } from "./progress.js";
+import { isMoveDone, isRescued, isWorkoutDone, movesDone, santaSpot } from "./progress.js";
 import { hasMoveArt, PixelMoveArt, PixelSprite } from "./MoveIllustration.jsx";
 import { Santa } from "./Santa.jsx";
 import { MidnightCountdown } from "./RescueSheet.jsx";
@@ -282,6 +282,9 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
 // The day's sheet has three steps: the day's new move ("gift"), choosing the order ("order"), and
 // exercise mode, one move at a time ("run"). The chosen order lives here, so it survives going back.
 // Each step is a browser history entry (App pushes the first), so the phone's back gesture steps back.
+// Moves can be set aside in the order step, to split the workout into parts done at different times
+// of the day: `order` is what the next run does, `aside` the rest. A day opened with part of its
+// workout done starts with the moves still to do, the done ones aside (they can be added back).
 const PHASE_TITLES = { gift: "GIFT UNWRAPPED", order: "WORKOUT ORDER", run: "EXERCISE MODE" };
 
 // `today` is the calendar day it's opened on; `rescue`, set when this is yesterday's missed day,
@@ -289,7 +292,14 @@ const PHASE_TITLES = { gift: "GIFT UNWRAPPED", order: "WORKOUT ORDER", run: "EXE
 export function PixelRunWorkout({ exercises, day, today = day, unwrap, progress, update, rescue, close, dismiss }) {
   const routine = exercises.slice(0, day);
   const [phase, setPhase] = useState("gift");
-  const [order, setOrder] = useState(() => routine.map((move) => move.day));
+  const [{ order, aside }, setPlan] = useState(() => {
+    const days = routine.map((move) => move.day);
+    if (!movesDone(progress, day) || isWorkoutDone(progress, day)) return { order: days, aside: [] };
+    return { order: days.filter((d) => !isMoveDone(progress, day, d)), aside: days.filter((d) => isMoveDone(progress, day, d)) };
+  });
+  const setOrder = (next) => setPlan((plan) => ({ ...plan, order: next }));
+  const setAside = (moveDay) => setPlan((plan) => ({ order: plan.order.filter((d) => d !== moveDay), aside: [...plan.aside, moveDay] }));
+  const bringBack = (moveDay) => setPlan((plan) => ({ order: [...plan.order, moveDay], aside: plan.aside.filter((d) => d !== moveDay) }));
   const [unwrapped, setUnwrapped] = useState(!unwrap); // the gift unwraps only the first time its day is opened
   // Exercise mode asks before leaving; the player sets this while a workout is under way.
   const confirmLeave = useRef(null);
@@ -297,6 +307,7 @@ export function PixelRunWorkout({ exercises, day, today = day, unwrap, progress,
   const phaseNow = useRef(phase);
   phaseNow.current = phase;
   const orderedMoves = order.map((d) => exercises[d - 1]);
+  const asideMoves = aside.map((d) => exercises[d - 1]);
 
   function goForward(next) {
     setUnwrapped(true);
@@ -328,8 +339,9 @@ export function PixelRunWorkout({ exercises, day, today = day, unwrap, progress,
     <section className="pixel-run-window" role="dialog" aria-modal="true" aria-labelledby="pixel-run-title">
       <header className="pixel-run-titlebar"><span>DAY {pad(day)} · {PHASE_TITLES[phase]}</span><button type="button" className="pixel-run-close" onClick={requestClose} aria-label="Close workout">✕</button></header>
       {phase === "gift" && <DayGift exercises={exercises} day={day} progress={progress} unwrap={!unwrapped} rescue={rescue} start={() => goForward("order")}/>}
-      {phase === "order" && <WorkoutOrder moves={orderedMoves} day={day} setOrder={setOrder} start={() => goForward("run")}/>}
-      {phase === "run" && <WorkoutPlayer moves={orderedMoves} day={day} today={today} progress={progress} update={update}
+      {phase === "order" && <WorkoutOrder moves={orderedMoves} aside={asideMoves} day={day} today={today} progress={progress}
+        setOrder={setOrder} setAside={setAside} bringBack={bringBack} start={() => goForward("run")}/>}
+      {phase === "run" && <WorkoutPlayer moves={orderedMoves} aside={asideMoves} day={day} today={today} progress={progress} update={update}
         confirmLeave={confirmLeave} close={close}/>}
     </section>
   </div>;
@@ -389,7 +401,9 @@ function DayGift({ exercises, day, progress, unwrap, rescue, start }) {
           <h2 id="pixel-run-title">{fresh.name}</h2>
           <p className="hero-meta">{fresh.focus.toUpperCase()}</p>
         </section>
-        <button type="button" className="pixel-cta start-workout" onClick={start}>▶ WORKOUT<small>{routine.length} {routine.length === 1 ? "MOVE" : "MOVES"} · ONE AT A TIME</small></button>
+        {doneCount > 0 && doneCount < routine.length
+          ? <button type="button" className="pixel-cta start-workout" onClick={start}>▶ REST OF THE WORKOUT<small>{routine.length - doneCount} {routine.length - doneCount === 1 ? "MOVE" : "MOVES"} LEFT · {doneCount} DONE EARLIER</small></button>
+          : <button type="button" className="pixel-cta start-workout" onClick={start}>▶ WORKOUT<small>{routine.length} {routine.length === 1 ? "MOVE" : "MOVES"} · ONE AT A TIME</small></button>}
         {rescue && <section className="gift-missed">
           <p>Day {day} was missed. Its workout, done now, counts in your stats but not in your streak. Only a rescue keeps the streak: spin for a move, do your max set, let the Wheel of Evil multiply it, and do that many before midnight, plus today's workout.</p>
           <button type="button" className="pixel-button is-stop" onClick={rescue}>RESCUE YOUR STREAK INSTEAD ▶</button>

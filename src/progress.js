@@ -5,7 +5,8 @@
 // carries the reps the person logged (null until they do; per leg or side on a one-side-at-a-time
 // move, the other side taken as the same) and the time they spent on it, on a one-side move split
 // into sideSeconds { right, left } as well (logs from before the split have only the total); the
-// workout's seconds is the total time of its last finished run, pauses left out. `on` is the
+// workout's seconds is its total time, pauses left out: its last finished run, or the runs it was
+// split into, added up (see finishWorkout). `on` is the
 // calendar day its moves were last ticked on: a workout caught up after its own day counts in the
 // stats, but not in the streak. A missed day's `rescue` is the streak rescue done the day after
 // (see startRescue): { on, move, reps, factor, logged: [reps, ...] }. Updates return a new object.
@@ -153,12 +154,14 @@ export function setReps(progress, day, moveDay, reps) {
 }
 
 // Exercise mode reached its end: the run's total time, and the time spent on each move done (and
-// on each side of a one-side move: { right, left } by move in sideSeconds).
-export function finishWorkout(progress, day, seconds, moveSeconds, sideSeconds = {}) {
+// on each side of a one-side move: { right, left } by move in sideSeconds). A workout can be split
+// into parts (moves set aside for later in the day): with `add`, the run is another part of a
+// workout not yet done, and its time adds to the parts before; without, it replaces them (a redo).
+export function finishWorkout(progress, day, seconds, moveSeconds, sideSeconds = {}, { add = false } = {}) {
   const workout = workoutOf(progress, day);
   const moves = Object.fromEntries(Object.entries(workout.moves).map(([move, log]) =>
     [move, moveSeconds[move] ? { ...log, seconds: moveSeconds[move], ...(sideSeconds[move] && { sideSeconds: sideSeconds[move] }) } : log]));
-  return withWorkout(progress, day, { ...workout, moves, seconds });
+  return withWorkout(progress, day, { ...workout, moves, seconds: add ? (workout.seconds || 0) + seconds : seconds });
 }
 
 export function formatDuration(seconds) {

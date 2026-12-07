@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Confetti } from "./Confetti.jsx";
 import { hasMoveArt, PixelMoveArt } from "./MoveIllustration.jsx";
-import { finishWorkout, isMoveDone, lastLogged, markMoveDone, moveLog, movesDone, setReps } from "./progress.js";
+import { finishWorkout, isMoveDone, isWorkoutDone, lastLogged, markMoveDone, moveLog, movesDone, setReps, workoutSeconds } from "./progress.js";
 import { audioContext, beep, fanfare, placeSound, readSound, shuffleSound, sortSound, writeSound } from "./sounds.js";
 
 // Doing the day's workout: first pick the order of the moves, then exercise mode shows one move at
@@ -91,13 +91,15 @@ function useDragOrder(days, onDrop, scrollRef, listRef) {
   return { rows, dragging, start };
 }
 
-export function WorkoutOrder({ moves, day, setOrder, start }) {
+// `aside` are the day's moves left out of this run: set aside for later (to split the workout into
+// parts done at different times of the day), or done in an earlier part.
+export function WorkoutOrder({ moves, aside = [], day, today = day, progress, setOrder, setAside, bringBack, start }) {
   const [moved, setMoved] = useState(null);
   const grips = useRef({});
   const scrollRef = useRef(null);
   const listRef = useRef(null);
   const days = moves.map((move) => move.day);
-  const inCalendarOrder = days.every((d, i) => d === i + 1);
+  const inCalendarOrder = days.every((d, i) => i === 0 || days[i - 1] < d);
   // Every change of order has its sound (if sound is on): a scramble, a run up the scale, a plip-plop.
   const play = (sound) => { if (readSound()) sound(); };
   const { rows, dragging, start: startDrag } = useDragOrder(days, (next, movedDay) => { setOrder(next); setMoved({ day: movedDay }); play(placeSound); }, scrollRef, listRef);
@@ -122,11 +124,25 @@ export function WorkoutOrder({ moves, day, setOrder, start }) {
     start();
   }
 
+  const later = aside.filter((m) => !isMoveDone(progress, day, m.day));
+  const doneBefore = aside.filter((m) => isMoveDone(progress, day, m.day));
+  const laterName = day === today ? "Later today" : "Later";
+  // A row set aside: tap to put it back at the end of the order.
+  const asideRow = (m, again) => <li key={m.day} className={`order-row is-aside ${again ? "is-done" : ""}`}>
+    <b className="order-pos" aria-hidden="true">{again ? "✓" : "··"}</b>
+    <div className="order-info">
+      <h3>{m.name}</h3>
+      <span>{m.focus.toUpperCase()}{m.day === day && <i>NEW</i>}</span>
+    </div>
+    <button type="button" className="pixel-button order-move" onClick={() => { bringBack(m.day); setMoved({ day: m.day }); play(placeSound); }}
+      aria-label={`${again ? "Do" : "Add"} ${m.name} ${again ? "again in" : "back to"} this workout`}>{again ? "▲ AGAIN" : "▲ NOW"}</button>
+  </li>;
+
   return <>
     <div className="pixel-run-body" ref={scrollRef}>
       <section className="order-intro">
         <h2 id="pixel-run-title">Your order</h2>
-        <p>You'll do the moves top to bottom, one at a time. Drag them by the grip to reorder, or shuffle them.</p>
+        <p>You'll do the moves top to bottom, one at a time. Drag them by the grip to reorder, or shuffle them. Short on time? Move some to later, and do them in a second go.</p>
         <div className="order-tools">
           <button type="button" className="pixel-button" onClick={() => { setOrder(shuffled(days)); setMoved(null); play(shuffleSound); }} disabled={days.length < 2}>SHUFFLE</button>
           <button type="button" className="pixel-button" onClick={() => { setOrder(days.slice().sort((a, b) => a - b)); setMoved(null); play(sortSound); }} disabled={inCalendarOrder}>CALENDAR ORDER</button>
@@ -142,14 +158,28 @@ export function WorkoutOrder({ moves, day, setOrder, start }) {
           <div className="order-info">
             <h3>{move.name}</h3>
             <span>{move.focus.toUpperCase()}{move.day === day && <i>NEW</i>}</span>
+            <button type="button" className="pixel-button order-move" onClick={() => { setAside(move.day); setMoved(null); play(placeSound); }}
+              aria-label={`Move ${move.name} to ${laterName.toLowerCase()}`}>▼ LATER</button>
           </div>
           <div className={`move-art ${hasMoveArt(move.art) ? "has-frames" : ""}`}><PixelMoveArt day={move.day} art={move.art}/></div>
         </li>)}
       </ol>
+      {!moves.length && <p className="order-empty">Nothing to do in this go. Bring a move back with ▲ to start.</p>}
+      {later.length > 0 && <section className="order-aside" aria-label={laterName}>
+        <h2 className="stats-heading"><span>{laterName.toUpperCase()}</span><b>{later.length} {later.length === 1 ? "MOVE" : "MOVES"}</b></h2>
+        {day === today && <p className="order-aside-note">Open today's gift again to do these. The workout keeps your streak if it's all done before midnight.</p>}
+        <ol className="order-list stats-list">{later.map((m) => asideRow(m, false))}</ol>
+      </section>}
+      {doneBefore.length > 0 && <section className="order-aside" aria-label="Done earlier">
+        <h2 className="stats-heading"><span>DONE EARLIER</span><b>{doneBefore.length} {doneBefore.length === 1 ? "MOVE" : "MOVES"}</b></h2>
+        <ol className="order-list stats-list">{doneBefore.map((m) => asideRow(m, true))}</ol>
+      </section>}
     </div>
-    <button type="button" className="pixel-run-footer order-start" onClick={go}>
+    <button type="button" className="pixel-run-footer order-start" onClick={go} disabled={!moves.length}>
       <b>START ▶</b>
-      <small>{moves.length} {moves.length === 1 ? "MOVE" : "MOVES"} · {COUNTDOWN_MS / 1000}S TO GET READY · {REST_MS / 1000}S REST BETWEEN</small>
+      <small>{moves.length} {moves.length === 1 ? "MOVE" : "MOVES"}{later.length
+        ? ` NOW · ${later.length} LATER · ${REST_MS / 1000}S REST BETWEEN`
+        : ` · ${COUNTDOWN_MS / 1000}S TO GET READY · ${REST_MS / 1000}S REST BETWEEN`}</small>
     </button>
   </>;
 }
@@ -173,8 +203,11 @@ function useWakeLock(active) {
 
 // `today` is the calendar day this is happening on: a day's routine done after its own day is
 // caught up (it counts in the stats), but doesn't keep the streak.
-export function WorkoutPlayer({ moves, day, today = day, progress, update, confirmLeave, close }) {
+// `aside` are the day's moves left out of this run (see WorkoutOrder). A workout can be done in
+// parts: unless it was all done before this run, the run's time adds to the earlier parts'.
+export function WorkoutPlayer({ moves, aside = [], day, today = day, progress, update, confirmLeave, close }) {
   const late = day < today;
+  const [redo] = useState(() => isWorkoutDone(progress, day)); // done before this run: its time replaces the old one
   const [index, setIndex] = useState(0);
   // The workout opens on a countdown to the first move: a rest, but one that doesn't count as workout time.
   const [starting, setStarting] = useState(true);
@@ -265,7 +298,7 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
     const moveSeconds = Object.fromEntries(Object.entries(kept).map(([d, ms]) => [d, seconds(ms)]));
     const sideSeconds = Object.fromEntries(Object.entries(sides).map(([d, { right, left }]) => [d, { right: seconds(right), left: seconds(left) }]));
     Object.entries(sideSeconds).forEach(([d, { right, left }]) => { moveSeconds[d] = right + left; }); // so the sides add up to the total
-    update((p) => (movesDone(p, day) ? finishWorkout(p, day, Math.max(1, Math.round(time.total / 1000)), moveSeconds, sideSeconds) : p));
+    update((p) => (movesDone(p, day) ? finishWorkout(p, day, Math.max(1, Math.round(time.total / 1000)), moveSeconds, sideSeconds, { add: !redo }) : p));
     setFinished(true);
   }
   // The big button: on a one-side move it first starts the change of sides (the first side's time is
@@ -326,17 +359,22 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   }
 
   if (finished) {
+    // Moves of the day still to do: set aside for later, or skipped in this run.
+    const left = [...moves, ...aside].filter((m) => !isDone(m.day));
+    const allDone = !left.length;
     return <>
       {celebrate && <Confetti/>}
       <div className="pixel-run-body player-body">
         <section className="player-finish">
-          <span className="hero-kicker">✦ DAY {pad(day)} {late ? "CAUGHT UP" : "COMPLETE"} ✦</span>
-          <h2 id="pixel-run-title">Workout done!</h2>
+          <span className="hero-kicker">✦ DAY {pad(day)} {!allDone ? `· ${left.length} LEFT` : late ? "CAUGHT UP" : "COMPLETE"} ✦</span>
+          <h2 id="pixel-run-title">{allDone ? "Workout done!" : doneCount ? "Part done!" : "Workout ended"}</h2>
           <dl className="player-totals">
-            <div><dt>TOTAL TIME</dt><dd>{elapsed(time.total)}</dd></div>
+            {/* The last part of a split workout shows the parts' time added up (as saved). */}
+            <div><dt>{allDone || !doneCount ? "TOTAL TIME" : "THIS PART"}</dt><dd>{allDone && !redo && workoutSeconds(progress, day) ? clock(workoutSeconds(progress, day)) : elapsed(time.total)}</dd></div>
             <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
           </dl>
-          {late && doneCount > 0 && <p className="finish-note">Caught up after its day: it counts in your stats, but only a streak rescue keeps the streak.</p>}
+          {!allDone && <p className="finish-note">Still to do{day === today ? " today" : ""}: {left.map((m) => m.name).join(", ")}. Open day {day}'s gift again when you're ready{day === today ? ", before midnight to keep your streak" : ""}.</p>}
+          {allDone && late && doneCount > 0 && <p className="finish-note">Caught up after its day: it counts in your stats, but only a streak rescue keeps the streak.</p>}
           {doneCount > 0 && <p className="finish-note">How many reps did you do? Log them below, they add up in your stats.
             {moves.some((m) => m.sides && !m.hold && isDone(m.day)) && " On a move done one leg or side at a time, count one side: the other is taken to have had as many."}</p>}
         </section>
