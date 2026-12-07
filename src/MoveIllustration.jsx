@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { MOVE_ART, MOVE_LOOPS, MOVE_PALETTE, FRAME_W, FRAME_H } from "./moveArt.js";
 
 // A character grid (one char per pixel, "." transparent) as SVG rects, merging runs of a colour.
@@ -31,22 +32,31 @@ function MoveFrame({ frame }) {
   return <svg viewBox={`0 0 ${FRAME_W} ${FRAME_H}`} aria-hidden="true" shapeRendering="crispEdges">{gridRects(frame.rows, MOVE_PALETTE)}</svg>;
 }
 
-// A move's animated loop: every frame side by side in one SVG, stepped through by CSS (px-frames).
-// Mirrored, the figure faces the other way: the same move on the other side.
-function MoveLoop({ loop, mirror }) {
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+// A move's animated loop, one frame at a time in a one-frame SVG. Not all frames side by side in a
+// strip slid along by a CSS transform: a loop is up to 36 frames, so that strip was over 10,000 CSS
+// pixels wide, and on an iPhone a composited layer that size can black out the whole screen.
+// Mirrored, the figure faces the other way: the same move on the other side. Paused, it holds still.
+function MoveLoop({ loop, mirror, paused }) {
   const { frames, frameMs } = loop;
-  const rects = frames.flatMap((rows, f) => gridRects(rows, MOVE_PALETTE, f * FRAME_W, `${f}-`));
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    if (paused || frames.length < 2 || reducedMotion()) return undefined;
+    const id = setInterval(() => setFrame((f) => (f + 1) % frames.length), frameMs);
+    return () => clearInterval(id);
+  }, [paused, frames.length, frameMs]);
+  const rows = frames[frame] || frames[0]; // a new loop can be shorter than the frame we were on
   return <span className={`move-loop ${mirror ? "is-mirrored" : ""}`} aria-hidden="true">
-    <svg viewBox={`0 0 ${FRAME_W * frames.length} ${FRAME_H}`} shapeRendering="crispEdges"
-      style={{ width: `${frames.length * 100}%`, "--frames": frames.length, "--fdur": `${(frames.length * frameMs) / 1000}s` }}>{rects}</svg>
+    <svg viewBox={`0 0 ${FRAME_W} ${FRAME_H}`} shapeRendering="crispEdges">{gridRects(rows, MOVE_PALETTE)}</svg>
   </span>;
 }
 
 export function hasMoveArt(art) { return Boolean(MOVE_LOOPS[art] || MOVE_ART[art]); }
 
 // The move's picture: its animated loop, else its first frame, else a generic figure in one of three poses.
-export function PixelMoveArt({ day, art, mirror = false }) {
-  if (MOVE_LOOPS[art]) return <MoveLoop loop={MOVE_LOOPS[art]} mirror={mirror}/>;
+export function PixelMoveArt({ day, art, mirror = false, paused = false }) {
+  if (MOVE_LOOPS[art]) return <MoveLoop loop={MOVE_LOOPS[art]} mirror={mirror} paused={paused}/>;
   const frames = MOVE_ART[art];
   if (frames) return <MoveFrame frame={frames[0]}/>;
   const pose = day % 3;

@@ -128,8 +128,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .move-art svg{width:44px;height:44px}
 .move-art.has-frames{width:88px}
 .move-art.has-frames svg{width:84px;height:auto}
-.move-loop{display:block;width:84px;overflow:hidden}
-.move-art .move-loop svg{display:block;max-width:none;height:auto;animation:px-frames var(--fdur) steps(var(--frames)) infinite}
+.move-loop{display:block}
+.move-loop svg{display:block;width:100%;height:auto}
 .move-number{color:#b03238;font:700 8px "Silkscreen",monospace;letter-spacing:.5px}
 .move-number i{margin-left:6px;padding:1px 4px 0;background:#ffd54a;color:#1a2440;font-style:normal}
 .is-done h3{text-decoration:line-through;color:#6d7f9c}
@@ -194,9 +194,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offse
 .player-art{display:grid;place-items:center;height:150px;margin:12px 0;padding:10px;background:#d9e6ea;border:2px solid #f6ebc9;overflow:hidden}
 .player-art svg{height:120px;width:auto}
 .player-art.has-frames svg{width:100%;height:auto}
-.player-art .move-loop{display:block;width:100%;max-width:340px;overflow:hidden}
-.player-art .move-loop svg{display:block;max-width:none;height:auto;animation:px-frames var(--fdur) steps(var(--frames)) infinite}
-.is-paused .player-art svg{animation-play-state:paused}
+.player-art .move-loop{width:100%;max-width:340px}
 .move-loop.is-mirrored{transform:scaleX(-1)}
 .player-variants{display:flex;gap:8px;margin:-4px 0 12px}
 .player-variants .pixel-button{flex:1;padding:7px 6px 6px;font-size:7px;line-height:1.4}
