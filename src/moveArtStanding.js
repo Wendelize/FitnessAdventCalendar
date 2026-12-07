@@ -161,15 +161,15 @@ function turningTorsoPose(t, sideUp) {
   // The standing leg.
   limb(c, [cx - dir * 2, hipY], [cx - dir * 2, 21], "n");
   c.rect(cx - dir * 2 - 1, 22, 4, 2, "h");
-  // The lifting leg: the knee rises high toward the elbow, the shin hangs.
-  const knee = [cx + dir * 2 + Math.round(lerp(0, 1, t) * dir), Math.round(lerp(hipY, 8, t))];
+  c.rect(cx - 2, 7, 6, 8, "r"); // torso: it turns, it doesn't lean
+  c.rect(cx - 2, 14, 6, 2, "n");
+  head(c, cx + 1, 4, null, -90);
+  // The lifting leg, in front of the body: the knee rises high toward the elbow, the shin hangs.
+  const knee = [cx + dir * 2, Math.round(lerp(hipY, 8, t))];
   const ankle = [knee[0], Math.round(lerp(21, 14, t))];
   limb(c, [cx + dir * 2, hipY], knee, "n");
   limb(c, knee, ankle, "n");
   c.rect(knee[0] - 1, ankle[1] + 1, 4, 2, "h");
-  c.rect(cx - 2, 7, 6, 8, "r"); // torso: it turns, it doesn't lean
-  c.rect(cx - 2, 14, 6, 2, "n");
-  head(c, cx + 1, 4, null, -90);
   // Arms: hands behind the head, elbows out; the elbow across from the knee turns down to meet it.
   const arm = (s) => {
     const shoulder = [cx + s * 3, 8];

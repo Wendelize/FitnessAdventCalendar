@@ -72,11 +72,11 @@ function windowWiperPose(t) {
   const p = iso(27, 13);
   isoFloor(c, p, -15, 11, -8, 7);
   // Face up: the ponytail lies on the mat beyond the crown.
-  head(c, ...p(-10, 0, 3), null, 150, { tail: [p(-13, 0, 0), p(-14, 0, 0), p(-15, 1, 0)].map(([x, y]) => [x, y - 1]) });
-  isoSlab(c, p, -5, 5, -3, 3, 2, "r"); // torso lying flat
+  head(c, ...p(-9, 0, 3), null, 150, { tail: [p(-12, 0, 0), p(-13, 0, 0), p(-14, 1, 0)].map(([x, y]) => [x, y - 1]) });
+  isoSlab(c, p, -7, 5, -3, 3, 2, "r"); // torso lying flat, up to the neck
   isoSlab(c, p, 4, 7, -3, 3, 2, "n"); // hips
-  limb(c, p(-4, -3, 2), p(-4, -10, 1), "R"); hand(c, p(-4, -11, 1), true); // far arm, out on the mat
-  limb(c, p(-4, 3, 2), p(-4, 10, 1), "r"); hand(c, p(-4, 11, 1)); // near arm
+  limb(c, p(-4, -3, 2), p(-4, -10, 1), "r"); hand(c, p(-4, -11, 1)); // arms out in a T, palms on the mat
+  limb(c, p(-4, 3, 2), p(-4, 10, 1), "r"); hand(c, p(-4, 11, 1));
   const tilt = (75 * t * Math.PI) / 180; // from straight up; positive sweeps toward the viewer
   [-1.5, 1.5].forEach((y) => {
     const hip = [6, y, 2];
@@ -164,23 +164,24 @@ function hotPotatoPose(t) {
   const c = canvas();
   wallBehind(c, 22);
   mat(c);
-  const shoulder = [17, 18], hip = [31, 18];
-  // Lower leg along the floor, lower arm stretched out under the head.
-  limb(c, hip, [47, 19], "N");
-  flatShoe(c, [48, 19], true);
+  const shoulder = [17, 19], hip = [31, 19];
+  // Everything flat on the mat: the lower leg along it, the lower arm stretched out under the head.
+  // The feet point at the viewer, so each shows as its toe cap.
+  limb(c, [31, 20], [46, 20], "N");
+  c.rect(47, 19, 3, 3, "H");
   limb(c, [15, 20], [5, 20], "R");
   hand(c, [3, 20], true);
   torso(c, hip, shoulder);
   c.rect(hip[0] - 1, hip[1] - 1, 4, 4, "n");
   // Head resting on the arm, face to the viewer; the ponytail falls behind onto the floor.
   head(c, 11, 17, null, 180, { tail: [[8, 19], [7, 20], [6, 21], [5, 21]] });
-  limb(c, [18, 17], [23, 13], "r"); // top arm, elbow up and the hand resting on the hip
-  limb(c, [23, 13], [28, 15], "r");
-  hand(c, [29, 15]);
-  const deg = lerp(2, -52, t);
-  const ankle = reach(...hip, deg, 16);
-  limb(c, hip, ankle, "n");
-  foot(c, ankle, deg - 90, false);
+  limb(c, [18, 18], [23, 14], "r"); // top arm, elbow up and the hand resting on the hip
+  limb(c, [23, 14], [28, 16], "r");
+  hand(c, [29, 16]);
+  const deg = lerp(0, -52, t);
+  const ankle = reach(31, 18, deg, 16);
+  limb(c, [31, 18], ankle, "n");
+  c.rect(ankle[0] + (t < 0.05 ? 1 : 0), ankle[1] - 1, 3, 3, "h");
   return c.rows();
 }
 
@@ -321,14 +322,16 @@ function pikePushUpPose(t) {
   const c = canvas();
   floor(c);
   const hands = [34, 22], ankle = [14, 21];
-  const hip = [24, 8];
-  const shoulder = [Math.round(lerp(28, 28, t)), Math.round(lerp(13, 16, t))];
+  // The whole body tips forward over the hands as the elbows bend, like a real pike push-up: the hips
+  // come forward and down with the shoulders, the legs pivoting on the feet.
+  const hip = [Math.round(lerp(24, 26, t)), Math.round(lerp(8, 10, t))];
+  const shoulder = [Math.round(lerp(28, 30, t)), Math.round(lerp(13, 16, t))];
   const leg = (far) => {
     limb(c, shift(hip, far), shift(ankle, far), side(far, "n", "N"));
     flatShoe(c, shift(ankle, far), far, 1); // toes toward the hands
   };
   const arm = (far) => {
-    const elbow = bend(shoulder, hands, 6, 6, -1); // elbows back, toward the feet
+    const elbow = bend(shoulder, hands, 5, 5, 1); // elbows forward, under the shoulders, the forearms ending upright
     const col = side(far, "r", "R");
     limb(c, shift(shoulder, far), shift(elbow, far), col);
     limb(c, shift(elbow, far), shift(hands, far), col);
