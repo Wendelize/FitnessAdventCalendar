@@ -1,8 +1,10 @@
 // A December's progress, one record per calendar year:
 //   { opened: [day, ...],
-//     workouts: { [day]: { moves: { [moveDay]: { reps, seconds } }, seconds, on, rescue } } }
+//     workouts: { [day]: { moves: { [moveDay]: { reps, seconds, sideSeconds } }, seconds, on, rescue } } }
 // A workout is a day's whole routine (moves 1..day), done in exercise mode. A move ticked done
-// carries the reps the person logged (null until they do) and the time they spent on it; the
+// carries the reps the person logged (null until they do; per leg or side on a one-side-at-a-time
+// move, the other side taken as the same) and the time they spent on it, on a one-side move split
+// into sideSeconds { right, left } as well (logs from before the split have only the total); the
 // workout's seconds is the total time of its last finished run, pauses left out. `on` is the
 // calendar day its moves were last ticked on: a workout caught up after its own day counts in the
 // stats, but not in the streak. A missed day's `rescue` is the streak rescue done the day after
@@ -150,11 +152,12 @@ export function setReps(progress, day, moveDay, reps) {
   return withWorkout(progress, day, { ...workout, moves: { ...workout.moves, [moveDay]: { ...workout.moves[moveDay], reps } } });
 }
 
-// Exercise mode reached its end: the run's total time, and the time spent on each move done.
-export function finishWorkout(progress, day, seconds, moveSeconds) {
+// Exercise mode reached its end: the run's total time, and the time spent on each move done (and
+// on each side of a one-side move: { right, left } by move in sideSeconds).
+export function finishWorkout(progress, day, seconds, moveSeconds, sideSeconds = {}) {
   const workout = workoutOf(progress, day);
   const moves = Object.fromEntries(Object.entries(workout.moves).map(([move, log]) =>
-    [move, moveSeconds[move] ? { ...log, seconds: moveSeconds[move] } : log]));
+    [move, moveSeconds[move] ? { ...log, seconds: moveSeconds[move], ...(sideSeconds[move] && { sideSeconds: sideSeconds[move] }) } : log]));
   return withWorkout(progress, day, { ...workout, moves, seconds });
 }
 
@@ -168,6 +171,7 @@ export function formatDuration(seconds) {
 // from the latest unlocked day (or the day before it, while today's is still to do). Workouts done
 // counts every finished routine, late ones too. Per move: the reps logged (seconds held, for holds)
 // and the days it was done; a rescue adds its max set and the reps logged after it, finished or not.
+// Reps logged per leg or side count twice: the other side is taken to have had as many.
 export function progressStats(progress, exercises, latestDay) {
   const days = exercises.map((move) => move.day);
   const finished = new Set(days.filter((day) => isWorkoutDone(progress, day)));
@@ -183,7 +187,7 @@ export function progressStats(progress, exercises, latestDay) {
       const log = workout.moves?.[move.day];
       if (log) {
         count += 1;
-        total += (move.hold ? log.seconds : log.reps) || 0;
+        total += (move.hold ? log.seconds : log.reps * (move.sides ? 2 : 1)) || 0;
       }
       const rescue = workout.rescue;
       if (rescue?.move === move.day && rescue.reps) {

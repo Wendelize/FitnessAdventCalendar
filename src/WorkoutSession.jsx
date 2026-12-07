@@ -211,6 +211,7 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   // how long this rest was (for its bar), and ms the first side took, once switched.
   const [time, setTime] = useState({ move: 0, total: 0, rest: COUNTDOWN_MS, restLength: COUNTDOWN_MS, firstSide: 0 });
   const [moveTimes, setMoveTimes] = useState({}); // day -> ms spent on it
+  const [sideTimes, setSideTimes] = useState({}); // day -> { right, left } ms, on a one-side move
   const [paused, setPaused] = useState(false);
   const [finished, setFinished] = useState(false);
   const [sound, setSound] = useState(readSound);
@@ -233,13 +234,22 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
   const restSeconds = Math.max(0, Math.ceil(time.rest / 1000));
   const isDone = (moveDay) => isMoveDone(progress, day, moveDay);
   const doneCount = moves.filter((m) => isDone(m.day)).length;
-  // What a move came to last time it was done, in an earlier day's workout: its reps, or for a hold, how long.
-  const lastTime = (m) => {
+  // What a move came to last time it was done, in an earlier day's workout: its reps (per leg or side,
+  // on a one-side move), or for a hold, how long. A one-side hold gives both sides, or with `side`
+  // ("right" or "left") just that one; a log from before sides were timed apart has only the total.
+  const lastTime = (m, side) => {
+    const perSide = m.hold && m.sides ? lastLogged(progress, day, m.day, "sideSeconds") : null;
+    if (perSide) {
+      return side ? `${clock(perSide[side])} HELD, ${side.toUpperCase()} ${m.sides.toUpperCase()}`
+        : `L ${clock(perSide.left)} + R ${clock(perSide.right)}`;
+    }
     const value = lastLogged(progress, day, m.day, m.hold ? "seconds" : "reps");
     if (value == null) return null;
-    return m.hold ? `${clock(value)} HELD` : `${value} ${value === 1 ? "REP" : "REPS"}`;
+    if (m.hold) return `${clock(value)} HELD${m.sides ? `, BOTH ${m.sides.toUpperCase()}S` : ""}`;
+    return `${value} ${value === 1 ? "REP" : "REPS"}${m.sides ? ` PER ${m.sides.toUpperCase()}` : ""}`;
   };
-  const currentLast = lastTime(move);
+  const currentLast = lastTime(move, move.sides ? (secondSide ? "left" : "right") : undefined);
+  const repsUnit = (m) => (m.sides ? `REPS PER ${m.sides.toUpperCase()}` : "REPS");
 
   // The clocks run on real elapsed time, so a throttled background tab or a locked phone keeps counting.
   // A rest or the side-switch countdown counts down; a move counts up.
@@ -256,23 +266,34 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
     return () => clearInterval(id);
   }, [paused, finished, resting, starting, switching]);
 
-  // Leave the current move, keeping its time (both sides of a one-side move), and go to another one
-  // (picking up its earlier time, if any).
+  // Leave the current move, keeping its time (both sides of a one-side move, apart and together), and
+  // go to another one (picking up its earlier time, if any: on a one-side move, its first side's).
+  // Leaving a one-side move before the switch keeps the other side's time from an earlier visit.
   function goTo(target, { rest = false } = {}) {
     const kept = { ...moveTimes, [move.day]: time.move + time.firstSide };
+    let sides = sideTimes;
+    if (move.sides) {
+      const both = secondSide ? { right: time.firstSide, left: time.move } : { right: time.move, left: sideTimes[move.day]?.left || 0 };
+      sides = { ...sideTimes, [move.day]: both };
+      kept[move.day] = both.right + both.left;
+      setSideTimes(sides);
+    }
     setMoveTimes(kept);
-    if (target >= moves.length) { finish(kept); return; }
-    const to = Math.max(0, target);
+    if (target >= moves.length) { finish(kept, sides); return; }
+    const to = Math.max(0, target), toMove = moves[to];
     setIndex(to);
     setStarting(false);
     setResting(rest);
     setSideStage(0);
-    setTime((t) => ({ ...t, move: kept[moves[to].day] || 0, rest: REST_MS, restLength: REST_MS, firstSide: 0 }));
+    setTime((t) => ({ ...t, move: (toMove.sides ? sides[toMove.day]?.right : kept[toMove.day]) || 0, rest: REST_MS, restLength: REST_MS, firstSide: 0 }));
   }
-  // The end of the workout: its time, and each move's, go into the day's log (if any move got done).
-  function finish(kept) {
-    const moveSeconds = Object.fromEntries(Object.entries(kept).map(([d, ms]) => [d, Math.round(ms / 1000)]));
-    update((p) => (movesDone(p, day) ? finishWorkout(p, day, Math.max(1, Math.round(time.total / 1000)), moveSeconds) : p));
+  // The end of the workout: its time, and each move's (each side's too), go into the day's log (if any move got done).
+  function finish(kept, sides) {
+    const seconds = (ms) => Math.round(ms / 1000);
+    const moveSeconds = Object.fromEntries(Object.entries(kept).map(([d, ms]) => [d, seconds(ms)]));
+    const sideSeconds = Object.fromEntries(Object.entries(sides).map(([d, { right, left }]) => [d, { right: seconds(right), left: seconds(left) }]));
+    Object.entries(sideSeconds).forEach(([d, { right, left }]) => { moveSeconds[d] = right + left; }); // so the sides add up to the total
+    update((p) => (movesDone(p, day) ? finishWorkout(p, day, Math.max(1, Math.round(time.total / 1000)), moveSeconds, sideSeconds) : p));
     setFinished(true);
   }
   // The big button: on a one-side move it first starts the change of sides (the first side's time is
@@ -339,16 +360,20 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
             <div><dt>MOVES DONE</dt><dd>{doneCount}/{moves.length}</dd></div>
           </dl>
           {late && doneCount > 0 && <p className="finish-note">Caught up after its day: it counts in your stats, but only a streak rescue keeps the streak.</p>}
-          {doneCount > 0 && <p className="finish-note">How many reps did you do? Log them below, they add up in your stats.</p>}
+          {doneCount > 0 && <p className="finish-note">How many reps did you do? Log them below, they add up in your stats.
+            {moves.some((m) => m.sides && !m.hold && isDone(m.day)) && " On a move done one leg or side at a time, count one side: the other is taken to have had as many."}</p>}
         </section>
         <ol className="order-list finish-list">
           {moves.map((m, i) => {
-            const done = isDone(m.day), last = lastTime(m);
+            const done = isDone(m.day), last = lastTime(m), sides = sideTimes[m.day];
+            // A one-side hold shows each side's time, left + right; anything else its time in all.
+            const took = m.hold && sides ? ` · L ${elapsed(sides.left)} + R ${elapsed(sides.right)}`
+              : moveTimes[m.day] >= 1000 ? ` · ${elapsed(moveTimes[m.day])}` : "";
             return <li key={m.day} className={`order-row ${done ? "is-done" : "is-skipped"}`}>
               <b className="order-pos">{pad(i + 1)}</b>
-              <div className="order-info"><h3>{m.name}</h3><span>{done ? (m.hold ? "HELD" : "DONE") : "SKIPPED"}{moveTimes[m.day] >= 1000 && ` · ${elapsed(moveTimes[m.day])}`}</span>
+              <div className="order-info"><h3>{m.name}</h3><span>{done ? (m.hold ? "HELD" : "DONE") : "SKIPPED"}{took}</span>
                 {last && <small className="finish-last">LAST TIME · {last}</small>}
-                {done && !m.hold && <RepsInput name={m.name} value={moveLog(progress, day, m.day)?.reps ?? null} onChange={(reps) => update((p) => setReps(p, day, m.day, reps))}/>}
+                {done && !m.hold && <RepsInput name={m.name} unit={repsUnit(m)} value={moveLog(progress, day, m.day)?.reps ?? null} onChange={(reps) => update((p) => setReps(p, day, m.day, reps))}/>}
               </div>
               <b className="finish-mark" aria-hidden="true">{done ? "✓" : "–"}</b>
             </li>;
@@ -392,8 +417,8 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
             <div className="player-clock" role="timer" aria-label={starting ? `${restSeconds} seconds until the first move` : `${restSeconds} seconds of rest left`}>{clock(restSeconds)}</div>
             <em className="player-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, (time.rest / time.restLength) * 100)}%` }}/></em>
             {justDone && isDone(justDone.day) && !justDone.hold && <div className="player-reps">
-              <span className="player-label">REPS OF {justDone.name.toUpperCase()}</span>
-              <RepsInput name={justDone.name} value={moveLog(progress, day, justDone.day)?.reps ?? null} onChange={(reps) => update((p) => setReps(p, day, justDone.day, reps))}/>
+              <span className="player-label">{repsUnit(justDone)} OF {justDone.name.toUpperCase()}</span>
+              <RepsInput name={justDone.name} unit={repsUnit(justDone)} value={moveLog(progress, day, justDone.day)?.reps ?? null} onChange={(reps) => update((p) => setReps(p, day, justDone.day, reps))}/>
             </div>}
             <div className={`player-rest-actions ${starting ? "is-starting" : ""}`}>
               {!starting && <button type="button" className="pixel-button" onClick={() => setTime((t) => ({ ...t, rest: t.rest + REST_MS, restLength: t.restLength + REST_MS }))}>+{REST_MS / 1000} SEC</button>}
@@ -443,13 +468,15 @@ export function WorkoutPlayer({ moves, day, today = day, progress, update, confi
 }
 
 // How many reps of a move were done: type a number, or step it with − and +. Empty means not logged.
-export function RepsInput({ name, value, onChange }) {
+// `unit` says what's counted ("REPS PER LEG" on a move done one leg at a time).
+export function RepsInput({ name, value, onChange, unit = "REPS" }) {
   const step = (by) => onChange(Math.max(0, (value ?? 0) + by));
+  const counted = unit.toLowerCase();
   return <div className="reps-input">
     <button type="button" className="pixel-button" onClick={() => step(-1)} disabled={!value} aria-label={`One rep less of ${name}`}>−</button>
-    <input type="number" inputMode="numeric" min="0" max="9999" value={value ?? ""} placeholder="–" aria-label={`Reps of ${name}`}
+    <input type="number" inputMode="numeric" min="0" max="9999" value={value ?? ""} placeholder="–" aria-label={`${counted[0].toUpperCase()}${counted.slice(1)} of ${name}`}
       onChange={(event) => onChange(event.target.value === "" ? null : Math.min(9999, Math.max(0, Math.floor(Number(event.target.value)) || 0)))}/>
     <button type="button" className="pixel-button" onClick={() => step(1)} aria-label={`One rep more of ${name}`}>+</button>
-    <span>REPS</span>
+    <span>{unit}</span>
   </div>;
 }
