@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pixelRunTrail } from "./pixelRunTrail.js";
 import { PixelSprite } from "./MoveIllustration.jsx";
+import { readSound, skiSound } from "./sounds.js";
 
 // Santa is the one skiing the run. He waits just short of the day's gift, and when the day's
 // workout is finished he skis the trail down to the next one and waits there. A day missed
@@ -123,6 +124,7 @@ export function Santa({ day, crashed, paused }) {
       return undefined;
     }
     const duration = Math.min(6000, Math.max(1200, (target - from) / SPEED));
+    const stopSound = readSound() ? skiSound(duration) : () => {};
     const started = performance.now();
     let frame = 0;
     const step = (now) => {
@@ -131,7 +133,7 @@ export function Santa({ day, crashed, paused }) {
       if (k < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); stopSound(); };
   }, [target, crashed, paused]);
 
   const { x, y, dir } = trailPoint(pose.s);

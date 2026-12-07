@@ -1,5 +1,5 @@
 // Every sound in the app, made on the fly with Web Audio: chiptune square-wave notes to match the
-// pixel art. Nothing to download.
+// pixel art, and filtered noise for snow. Nothing to download.
 
 // One AudioContext, opened on a tap (browsers only allow sound after one) and reused.
 // With `open: false` it only hands back a context that already exists: for sounds that play
@@ -35,6 +35,16 @@ function note(ctx, freq, { at = 0, length = 0.12, volume = 0.07, type = "square"
   osc.connect(gain).connect(ctx.destination);
   osc.start(t);
   osc.stop(t + length + 0.01);
+}
+
+// A second of white noise, made once and looped where more is needed.
+let noise = null;
+function noiseBuffer(ctx) {
+  if (noise?.sampleRate === ctx.sampleRate) return noise;
+  noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+  return noise;
 }
 
 // Beeps: "tick" is the wheel's click as it spins past a slice; "count" ticks off the last three
@@ -80,4 +90,52 @@ export function placeSound() {
   if (!ctx) return;
   note(ctx, 988, { length: 0.06, volume: 0.07 });
   note(ctx, 659, { at: 0.07, length: 0.1, volume: 0.07 });
+}
+
+// Santa skiing down to the next gift, `ms` long: a whoosh of snow that swells as he picks up speed
+// and fades as he slows (his speed rises and falls in a straight line, see Santa.jsx), carving
+// left and right, with a shake of sleigh bells as he sets off. Plays only if the audio is already
+// open (from the workout just done). Gives back a function that stops it early.
+export function skiSound(ms) {
+  const ctx = audioContext({ open: false });
+  if (!ctx || ctx.state !== "running") return () => {};
+  const t = ctx.currentTime, mid = t + ms / 2000, end = t + ms / 1000;
+
+  const snow = ctx.createBufferSource();
+  snow.buffer = noiseBuffer(ctx);
+  snow.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.Q.value = 1.4;
+  filter.frequency.setValueAtTime(500, t);
+  filter.frequency.linearRampToValueAtTime(1500, mid);
+  filter.frequency.linearRampToValueAtTime(500, end);
+  const carve = ctx.createOscillator(), carveDepth = ctx.createGain();
+  carve.frequency.value = 1.5;
+  carveDepth.gain.value = 250;
+  carve.connect(carveDepth).connect(filter.frequency);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(0.16, mid);
+  gain.gain.linearRampToValueAtTime(0.0001, end);
+  snow.connect(filter).connect(gain).connect(ctx.destination);
+  snow.start(t);
+  carve.start(t);
+  snow.stop(end + 0.05);
+  carve.stop(end + 0.05);
+
+  for (let i = 0; i < 8; i += 1) {
+    note(ctx, 2300 + Math.random() * 900, { at: (i < 4 ? 0 : 0.22) + (i % 4) * 0.03 + Math.random() * 0.015, length: 0.09, volume: 0.025, type: "triangle" });
+  }
+
+  return () => {
+    try {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0.0001, now + 0.1);
+      snow.stop(now + 0.12);
+      carve.stop(now + 0.12);
+    } catch { /* already over */ }
+  };
 }
