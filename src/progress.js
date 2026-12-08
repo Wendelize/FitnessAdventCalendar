@@ -176,9 +176,10 @@ export function formatDuration(seconds) {
 
 // The numbers for the stats sheet. The streak counts consecutive days done on time or rescued, back
 // from the latest unlocked day (or the day before it, while today's is still to do). Workouts done
-// counts every finished routine, late ones too. Per move: the reps logged (seconds held, for holds)
-// and the days it was done; a rescue adds its max set and the reps logged after it, finished or not.
-// Reps logged per leg or side count twice: the other side is taken to have had as many.
+// counts every finished routine, late ones too. Per move: the personal best, the most reps logged
+// in one workout (per leg or side on a one-side move; a rescue's max set counts too) or for a hold
+// the longest hold (one side of a one-side hold: the longer side where they were timed apart, else
+// half the total), the day it was set, and the days the move was done.
 export function progressStats(progress, exercises, latestDay) {
   const days = exercises.map((move) => move.day);
   const finished = new Set(days.filter((day) => isWorkoutDone(progress, day)));
@@ -189,20 +190,22 @@ export function progressStats(progress, exercises, latestDay) {
   days.forEach((day) => { run = kept.has(day) ? run + 1 : 0; best = Math.max(best, run); });
   const times = days.map((day) => ({ day, seconds: workoutSeconds(progress, day) })).filter((time) => time.seconds);
   const moves = exercises.map((move) => {
-    let total = 0, count = 0;
+    let best = 0, bestDay = null, count = 0;
+    const consider = (value, day) => { if (value > best) { best = value; bestDay = day; } };
     Object.entries(progress.workouts).forEach(([day, workout]) => {
       const log = workout.moves?.[move.day];
       if (log) {
         count += 1;
-        total += (move.hold ? log.seconds : log.reps * (move.sides ? 2 : 1)) || 0;
+        const held = log.sideSeconds ? Math.max(log.sideSeconds.right || 0, log.sideSeconds.left || 0) : move.sides ? Math.round((log.seconds || 0) / 2) : log.seconds;
+        consider((move.hold ? held : log.reps) || 0, Number(day));
       }
       const rescue = workout.rescue;
       if (rescue?.move === move.day && rescue.reps) {
         count += 1;
-        total += rescue.reps + rescueLogged(rescue);
+        if (!move.hold) consider(rescue.reps, rescue.on);
       }
     });
-    return { ...move, total, days: count };
+    return { ...move, best, bestDay, days: count };
   }).filter((move) => move.days);
   return {
     streak, best, finished: finished.size, rescued: days.filter((day) => isRescued(progress, day)).length, times, moves,

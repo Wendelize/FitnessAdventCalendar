@@ -61,14 +61,18 @@ export function StatsBody({ stats, mine = null, name = null }) {
       </li>)}</ol>
       : <p className="stats-empty">{name ? `${theirs} not timed a workout yet.` : "Finish a workout in exercise mode and its time shows up here."}</p>}
 
-    <h2 className="stats-heading"><span>REPS PER MOVE</span><b>ALL DECEMBER</b></h2>
+    <h2 className="stats-heading"><span>PERSONAL BESTS</span><b>PER MOVE</b></h2>
     {moves.length
-      ? <ol className="order-list stats-list">{moves.map((move) => <li key={move.day} className="order-row">
-        <b className="order-pos">{pad(move.day)}</b>
-        <div className="order-info"><h3>{move.name}</h3><span>DONE ON {move.days} {move.days === 1 ? "DAY" : "DAYS"}{myMove(move.day) && <i className="stats-mine">YOU {move.hold ? formatDuration(myMove(move.day).total) : myMove(move.day).total}</i>}</span></div>
-        <b className="stats-value">{move.hold ? formatDuration(move.total) : move.total}<small>{move.hold ? "HELD" : "REPS"}</small></b>
-      </li>)}</ol>
-      : <p className="stats-empty">{name ? `${theirs} not ticked off a move yet.` : "Moves you tick off, and the reps you log for them, add up here."}</p>}
+      ? <ol className="order-list stats-list">{moves.map((move) => {
+        const best = (value) => (move.hold ? formatDuration(value) : value);
+        const unit = `${move.hold ? "HELD" : "REPS"}${move.sides ? ` PER ${move.sides.toUpperCase()}` : ""}`;
+        return <li key={move.day} className="order-row">
+          <b className="order-pos">{pad(move.day)}</b>
+          <div className="order-info"><h3>{move.name}</h3><span>{move.best ? `DAY ${pad(move.bestDay)} · ` : ""}DONE ON {move.days} {move.days === 1 ? "DAY" : "DAYS"}{myMove(move.day)?.best > 0 && <i className="stats-mine">YOU {best(myMove(move.day).best)}</i>}</span></div>
+          <b className="stats-value">{move.best ? best(move.best) : "–"}<small>{unit}</small></b>
+        </li>;
+      })}</ol>
+      : <p className="stats-empty">{name ? `${theirs} not ticked off a move yet.` : "Moves you tick off, and the reps you log for them, set your bests here."}</p>}
   </>;
 }
 
