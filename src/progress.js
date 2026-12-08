@@ -164,6 +164,10 @@ export function finishWorkout(progress, day, seconds, moveSeconds, sideSeconds =
   return withWorkout(progress, day, { ...workout, moves, seconds: add ? (workout.seconds || 0) + seconds : seconds });
 }
 
+// The leaderboard's order between two people's stats: the longer streak first, then more workouts
+// finished, then more time put in. Zero means they stand equal (and share a rank).
+export const compareStandings = (a, b) => b.streak - a.streak || b.finished - a.finished || b.totalSeconds - a.totalSeconds;
+
 export function formatDuration(seconds) {
   const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
   const mm = String(m).padStart(2, "0"), ss = String(s).padStart(2, "0");

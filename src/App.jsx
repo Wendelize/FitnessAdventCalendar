@@ -88,10 +88,16 @@ function App() {
   const rescueDay = P.rescuableDay(progress, currentDay);
   const rescueRecord = rescueDay ? P.rescueOf(progress, rescueDay) : null;
   const rescue = rescueDay ? { day: rescueDay, active: rescueRecord?.on === currentDay, note: rescueNote(rescueRecord, exercises, currentDay) } : null;
-  // Under the FRIENDS button: who is waiting for an answer, else how many friends.
+  // Friends who have finished today's workout: they cheer by today's gift on the slope.
+  const buddiesDone = useMemo(() => friends.friends
+    .filter(({ uid }) => friends.progress[uid] && P.isWorkoutDone(friends.progress[uid], currentDay))
+    .map(({ uid }) => ({ uid, profile: friends.profiles[uid] })), [friends.friends, friends.progress, friends.profiles, currentDay]);
+  // Under the FRIENDS button: who is waiting for an answer, else how many friends have done today's workout.
   const friendsNote = friends.incoming.length
     ? { text: `${friends.incoming.length} ASKING ▶`, news: true }
-    : { text: user ? `${String(friends.friends.length).padStart(2, "0")} ${friends.friends.length === 1 ? "BUDDY" : "BUDDIES"}` : "SIGN IN", news: false };
+    : friends.friends.length
+      ? { text: `${buddiesDone.length}/${friends.friends.length} DONE`, news: false }
+      : { text: user ? "00 BUDDIES" : "SIGN IN", news: false };
 
   useEffect(() => { localStorage.setItem("fitness-advent-dev", devOpen ? "open" : "closed"); }, [devOpen]);
   // The day is read from the clock when the app opens. An installed app brought back from the
@@ -190,13 +196,13 @@ function App() {
     <main className="app-frame" aria-label="Fitness Advent Calendar">
       <PixelRun exercises={exercises} availableDays={availableDays} progress={progress} currentDay={currentDay} openDay={openDay}
         streak={stats.streak} openStats={openStats} openFriends={accountsEnabled ? openFriends : null} friendsNote={friendsNote}
-        rescue={rescue} openRescue={openRescue} signIn={accountsEnabled && user === null ? signIn : null} sheetOpen={sheetOpen}/>
+        rescue={rescue} openRescue={openRescue} signIn={accountsEnabled && user === null ? signIn : null} sheetOpen={sheetOpen} buddiesDone={buddiesDone}/>
     </main>
     {activeDay && <PixelRunWorkout exercises={exercises} day={activeDay} today={currentDay} unwrap={firstOpening} progress={progress} update={update}
       rescue={activeDay === rescueDay ? switchToRescue : null} close={closeSheet} dismiss={dismissSheet}/>}
     {rescueOpen && <RescueSheet exercises={exercises} day={rescueOpen} today={currentDay} progress={progress} update={update} openToday={switchToToday} close={closeSheet} dismiss={dismissSheet}/>}
     {statsOpen && <StatsSheet stats={stats} user={user} syncError={syncError} close={closeSheet} dismiss={dismissSheet}/>}
-    {friendsOpen && <FriendsSheet user={user} friends={friends} exercises={exercises} availableDays={availableDays} close={closeSheet} dismiss={dismissSheet}/>}
+    {friendsOpen && <FriendsSheet user={user} friends={friends} progress={progress} stats={stats} exercises={exercises} availableDays={availableDays} currentDay={currentDay} close={closeSheet} dismiss={dismissSheet}/>}
   </div>;
 }
 

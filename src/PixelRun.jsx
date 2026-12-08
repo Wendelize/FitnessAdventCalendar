@@ -5,6 +5,7 @@ import { isMoveDone, isRescued, isWorkoutDone, movesDone, santaSpot } from "./pr
 import { hasMoveArt, PixelMoveArt, PixelSprite } from "./MoveIllustration.jsx";
 import { Santa } from "./Santa.jsx";
 import { MidnightCountdown } from "./RescueSheet.jsx";
+import { Avatar, nameOf } from "./FriendsSheet.jsx";
 import { WorkoutOrder, WorkoutPlayer } from "./WorkoutSession.jsx";
 
 // Concept 08 · Pixel Ski Run: the illustrated slope is the calendar. Santa skis down it,
@@ -208,7 +209,26 @@ function Snowfall() {
   </div>;
 }
 
-export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, openFriends, friendsNote, rescue, openRescue, signIn, sheetOpen }) {
+// Friends who have finished today's workout wait in a row beside its gift, on the side the trail
+// leaves it by (Santa pulls up on the other, and skis past them when he goes). Up to four show;
+// the rest are a count. Tapping the row opens the friends sheet.
+const BUDDIES_SHOWN = 4, BUDDY_STEP = 20, BUDDY_GAP = 20, EDGE = 6;
+function BuddiesDone({ gift, buddies, open }) {
+  if (!buddies.length) return null;
+  const shown = buddies.slice(0, BUDDIES_SHOWN), more = buddies.length - shown.length;
+  const width = (shown.length + (more ? 1 : 0)) * BUDDY_STEP - 2;
+  let side = gift.dir === "left" ? -1 : 1;
+  const edge = gift.x + side * (BUDDY_GAP + width);
+  if (edge < EDGE || edge > pixelRunTrail.width - EDGE) side = -side;
+  const names = shown.map((buddy) => nameOf(buddy.profile)).join(", ") + (more ? ` and ${more} more` : "");
+  return <button type="button" className="px-buddies" style={{ left: side < 0 ? gift.x - BUDDY_GAP - width : gift.x + BUDDY_GAP, top: gift.y - 22 }} onClick={open} title={names}
+    aria-label={`${buddies.length} ${buddies.length === 1 ? "friend has" : "friends have"} done today's workout: ${names}. Open friends`}>
+    {shown.map((buddy) => <Avatar key={buddy.uid} profile={buddy.profile} done/>)}
+    {more > 0 && <span className="friend-avatar px-buddies-more" aria-hidden="true">+{more}</span>}
+  </button>;
+}
+
+export function PixelRun({ exercises, availableDays, progress, currentDay, openDay, streak, openStats, openFriends, friendsNote, rescue, openRescue, signIn, sheetOpen, buddiesDone = [] }) {
   const { width, height, gifts, gates, lift, stars, windows, chimney } = pixelRunTrail;
   const scrollRef = useRef(null);
   const stageRef = useRef(null);
@@ -254,6 +274,7 @@ export function PixelRun({ exercises, availableDays, progress, currentDay, openD
             </button>;
           })}
           <Santa day={santa.day} crashed={santa.crashed} paused={sheetOpen}/>
+          {openFriends && <BuddiesDone gift={todayGift} buddies={buddiesDone} open={openFriends}/>}
           <div className="pixel-run-sign" style={{ left: 111, top: 1224 }} aria-hidden="true">BASE LODGE<b>DAY 24</b></div>
         </div>
       </div>
